@@ -20,6 +20,8 @@ export default function TrainingPage() {
   const isManagementOrExec = useAuthStore((s) => s.isManagementOrExec);
   const myMemberId = useAuthStore((s) => s.user?.memberId);
 
+  const [registeringId, setRegisteringId] = useState<string | null>(null);
+
   const handleExport = async (subjectId: string) => {
     try {
       const res = await client.get(`/training/subjects/${subjectId}/export`);
@@ -60,7 +62,7 @@ export default function TrainingPage() {
   };
 
   const fetchSubjects = () => {
-    client.get('/training/subjects').then((r) => setSubjects(r.data.data));
+    client.get('/training/subjects').then((r) => setSubjects(r.data.data)).catch(() => message.error('加载科目列表失败'));
   };
   useEffect(() => { fetchSubjects(); }, []);
 
@@ -71,16 +73,21 @@ export default function TrainingPage() {
       if (values.scheduleTime && dayjs.isDayjs(values.scheduleTime)) {
         values.scheduleTime = (values.scheduleTime as dayjs.Dayjs).format('YYYY-MM-DD HH:mm');
       }
-      await client.post('/training/subjects', values);
-      message.success('科目已创建'); setCreateOpen(false); createForm.resetFields(); fetchSubjects();
+      const res = await client.post('/training/subjects', values);
+      if (res.data.success) { message.success('科目已创建'); setCreateOpen(false); createForm.resetFields(); fetchSubjects(); }
+      else message.error(res.data.error);
     } catch { message.error('创建失败'); }
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await client.delete(`/training/subjects/${id}`);
-      message.success('已删除'); fetchSubjects();
-    } catch { message.error('删除失败'); }
+  const handleDelete = (id: string, name: string) => {
+    Modal.confirm({
+      title: '确认删除', content: `确定要删除科目「${name}」吗？该科目下所有考核成绩将一并删除，不可恢复。`,
+      okText: '删除', okButtonProps: { danger: true },
+      onOk: async () => {
+        try { await client.delete(`/training/subjects/${id}`); message.success('已删除'); fetchSubjects(); }
+        catch { message.error('删除失败'); }
+      },
+    });
   };
 
   const parseRanks = (raw: string): string[] => {
@@ -123,15 +130,16 @@ export default function TrainingPage() {
             }},
             { title: '报名', key: 'reg', width: 110, align: 'center' as const, render: (_: unknown, r: Subject) => {
               const reg = r.registrations?.find((reg) => reg.memberId === myMemberId);
-              if (reg?.status === 'cancelled') return <Tag color="default">已取消</Tag>;
-              if (reg) return <Space size={4}><Tag color="blue">已报名</Tag><Button size="small" onClick={() => handleCancel(r.id)}>取消</Button></Space>;
-              return <Button size="small" type="primary" onClick={() => handleRegister(r.id)}>报名</Button>;
+              const busy = registeringId === r.id;
+              if (reg?.status === 'cancelled') return <Tag color="default" title="已取消报名，不可重新报名">已取消</Tag>;
+              if (reg) return <Space size={4}><Tag color="blue">已报名</Tag><Button size="small" loading={busy} onClick={() => { setRegisteringId(r.id); handleCancel(r.id).finally(() => setRegisteringId(null)); }}>取消</Button></Space>;
+              return <Button size="small" type="primary" loading={busy} onClick={() => { setRegisteringId(r.id); handleRegister(r.id).finally(() => setRegisteringId(null)); }}>报名</Button>;
             }},
             { title: '说明', dataIndex: 'description', ellipsis: true },
             ...(isManagementOrExec() ? [{ title: '操作', key: 'action', width: 120, render: (_: unknown, r: Subject) => (
               <Space size={4}>
                 <Button size="small" icon={<DownloadOutlined />} onClick={() => handleExport(r.id)}>导出</Button>
-                <Button size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(r.id)} />
+                <Button size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(r.id, r.name)} />
               </Space>
             )}] : []),
           ]} />

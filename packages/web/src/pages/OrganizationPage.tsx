@@ -20,15 +20,26 @@ interface Direction {
 export default function OrganizationPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [directions, setDirections] = useState<Direction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [dirOpen, setDirOpen] = useState(false);
   const [dirForm] = Form.useForm();
   const isManagement = useAuthStore((s) => s.isManagement);
 
-  const fetchDirs = () => { client.get('/directions').then((r) => setDirections(r.data.data)); };
+  const fetchDirs = () => { client.get('/directions').then((r) => setDirections(r.data.data)).catch(() => {}); };
 
   useEffect(() => {
-    client.get('/members', { params: { status: 'active' } }).then((r) => setMembers(r.data.data));
-    fetchDirs();
+    setLoading(true);
+    Promise.all([
+      client.get('/members', { params: { status: 'active', pageSize: 9999 } }),
+      client.get('/directions'),
+    ])
+      .then(([membersRes, dirsRes]) => {
+        setMembers(membersRes.data.data);
+        setDirections(dirsRes.data.data);
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleCreateDir = async (values: { code: string; name: string; description?: string }) => {
@@ -38,6 +49,9 @@ export default function OrganizationPage() {
       else message.error(res.data.error);
     } catch { message.error('创建失败'); }
   };
+
+  if (error) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>数据加载失败，请刷新重试</div>;
+  if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>加载中...</div>;
 
   const byRank: Record<string, Member[]> = {};
   members.forEach((m) => { if (!byRank[m.rank]) byRank[m.rank] = []; byRank[m.rank].push(m); });
@@ -55,14 +69,14 @@ export default function OrganizationPage() {
         <h3 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
           <TeamOutlined /> 四级金字塔
         </h3>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '16px 0' }}>
-          <PyramidRow label={RANK_LABELS[MemberRank.ELITE]} count={(byRank.elite || []).length} width={260} color={RANK_COLORS.elite} />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '16px 0', maxWidth: 700, margin: '0 auto' }}>
+          <PyramidRow label={RANK_LABELS[MemberRank.ELITE]} count={(byRank.elite || []).length} pct={38} color={RANK_COLORS.elite} />
           <div style={{ color: '#999', fontSize: 12 }}>↑</div>
-          <PyramidRow label={RANK_LABELS[MemberRank.MEMBER]} count={(byRank.member || []).length} width={400} color={RANK_COLORS.member} />
+          <PyramidRow label={RANK_LABELS[MemberRank.MEMBER]} count={(byRank.member || []).length} pct={58} color={RANK_COLORS.member} />
           <div style={{ color: '#999', fontSize: 12 }}>↑</div>
-          <PyramidRow label={RANK_LABELS[MemberRank.RESERVE]} count={(byRank.reserve || []).length} width={540} color={RANK_COLORS.reserve} />
+          <PyramidRow label={RANK_LABELS[MemberRank.RESERVE]} count={(byRank.reserve || []).length} pct={79} color={RANK_COLORS.reserve} />
           <div style={{ color: '#999', fontSize: 12 }}>↑</div>
-          <PyramidRow label={RANK_LABELS[MemberRank.RECRUIT]} count={(byRank.recruit || []).length} width={680} color={RANK_COLORS.recruit} />
+          <PyramidRow label={RANK_LABELS[MemberRank.RECRUIT]} count={(byRank.recruit || []).length} pct={100} color={RANK_COLORS.recruit} />
         </div>
       </div>
 
@@ -140,11 +154,11 @@ export default function OrganizationPage() {
   );
 }
 
-function PyramidRow({ label, count, width, color }: { label: string; count: number; width: number; color: string }) {
+function PyramidRow({ label, count, pct, color }: { label: string; count: number; pct: number; color: string }) {
   return (
     <div
       className="hover:scale-105 transition-transform duration-200"
-      style={{ width, height: 34, background: color, borderRadius: 1034, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 600, fontSize: 13, opacity: count > 0 ? 1 : 0.35 }}
+      style={{ width: `${pct}%`, minWidth: 160, height: 34, background: color, borderRadius: 1034, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 600, fontSize: 13, opacity: count > 0 ? 1 : 0.35 }}
     >
       {label} · {count}人
     </div>

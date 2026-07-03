@@ -7,16 +7,13 @@ import client from '../api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import StarryBackground from '../components/StarryBackground';
 
 /* ── 登录页主组件 ── */
 export default function LoginPage() {
-  /* ── 原有功能状态 ── */
+  /* ── 功能状态 ── */
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-  const [showForgotHint, setShowForgotHint] = useState(false);
-  const [errorModal, setErrorModal] = useState<{ open: boolean; message: string }>({ open: false, message: '' });
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
 
@@ -24,14 +21,12 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
 
-  /* ── 登录提交（原有逻辑） ── */
+  /* ── 登录提交 ── */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username || !password) return;
     setLoading(true);
-    setShowForgotHint(false);
     try {
       const { data: res } = await client.post('/auth/login', { username, password });
       if (res.success) {
@@ -40,13 +35,12 @@ export default function LoginPage() {
         message.success(`欢迎回来，${user.qqNickname}`);
         navigate('/', { replace: true });
       } else {
-        setErrorModal({ open: true, message: res.error || '登录失败' });
+        message.error(res.error || '登录失败');
       }
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { error?: string; showForgot?: boolean } } })?.response?.data;
       const msg = data?.error || '登录失败，请检查用户名和密码';
-      setErrorModal({ open: true, message: msg });
-      if (data?.showForgot) setShowForgotHint(true);
+      message.error(data?.showForgot ? `${msg}（忘记密码？请点击下方按钮）` : msg);
     } finally {
       setLoading(false);
     }
@@ -109,11 +103,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Checkbox id="remember" checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
-              <Label htmlFor="remember" className="text-sm font-normal cursor-pointer">保持登录 30 天</Label>
-            </div>
+          <div className="flex items-center justify-end">
             <button
               type="button"
               onClick={() => setForgotOpen(true)}
@@ -122,11 +112,6 @@ export default function LoginPage() {
               忘记密码？
             </button>
           </div>
-          {showForgotHint && (
-            <div className="text-sm text-red-500 text-right">
-              密码错误？试试找回或联系管理员
-            </div>
-          )}
 
           <Button type="submit" className="w-full h-12 text-base font-medium" size="lg" disabled={loading}>
             {loading ? '登录中...' : '登录'}
@@ -140,17 +125,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ── 错误弹窗（保留 Ant Design） ── */}
-      <Modal
-        title="登录失败"
-        open={errorModal.open}
-        onCancel={() => setErrorModal({ open: false, message: '' })}
-        footer={[<AntButton key="ok" type="primary" onClick={() => setErrorModal({ open: false, message: '' })}>知道了</AntButton>]}
-      >
-        <div style={{ fontSize: 16, padding: '12px 0', lineHeight: 2 }}>{errorModal.message}</div>
-      </Modal>
-
-      {/* ── 忘记密码弹窗（保留原封不动） ── */}
+      {/* ── 忘记密码弹窗 ── */}
       <Modal
         title="忘记密码"
         open={forgotOpen}

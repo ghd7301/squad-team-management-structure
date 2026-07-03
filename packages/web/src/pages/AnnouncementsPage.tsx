@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, Typography, Button, Space, Modal, Form, Input, Select, List, Tag, message } from 'antd';
 import { PlusOutlined, SoundOutlined, DeleteOutlined } from '@ant-design/icons';
 import { MemberRank, RANK_LABELS } from '@st-squad/shared';
@@ -23,8 +23,8 @@ export default function AnnouncementsPage() {
   const [form] = Form.useForm();
   const isManagementOrExec = useAuthStore((s) => s.isManagementOrExec);
 
-  const fetch = () => { client.get('/announcements').then((r) => setList(r.data.data)); };
-  useEffect(() => { fetch(); }, []);
+  const fetchList = () => { client.get('/announcements').then((r) => setList(r.data.data)).catch(() => message.error('加载公告列表失败')); };
+  useEffect(() => { fetchList(); }, []);
 
   const handleCreate = async (values: Record<string, unknown>) => {
     setSubmitting(true);
@@ -36,7 +36,7 @@ export default function AnnouncementsPage() {
         message.success('公告已发布');
         setOpen(false);
         form.resetFields();
-        fetch();
+        fetchList();
       } else {
         message.error(res.data.error || '发布失败');
       }
@@ -47,9 +47,18 @@ export default function AnnouncementsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await client.delete('/announcements/' + id);
-    fetch();
+  const handleDelete = (id: string, title: string) => {
+    Modal.confirm({
+      title: '确认删除', content: `确定要删除公告「${title}」吗？`,
+      okText: '删除', okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await client.delete('/announcements/' + id);
+          if (res.data.success) { message.success('已删除'); fetchList(); }
+          else message.error(res.data.error);
+        } catch { message.error('删除失败'); }
+      },
+    });
   };
 
   return (
@@ -60,24 +69,26 @@ export default function AnnouncementsPage() {
           dataSource={list}
           renderItem={(a) => {
             const ranks = parseRanks(a.ranks);
-            const rankTags: React.ReactNode[] = ranks.length > 0
-              ? ranks.map((r) => React.createElement(Tag, { key: r, style: { fontSize: 11 } }, RANK_LABELS[r as MemberRank]))
-              : [React.createElement(Tag, { key: 'all', style: { fontSize: 11 } }, '全员')];
-            const descNode = React.createElement('div', null,
-              React.createElement('div', { style: { marginBottom: 6 } },
-                React.createElement(Text, { type: 'secondary', style: { fontSize: 12 } }, '接受人：'),
-                React.createElement(Space, { size: 2, wrap: true }, ...rankTags),
-              ),
-              React.createElement('div', { style: { whiteSpace: 'pre-wrap' } }, a.content),
-            );
             return (
               <List.Item
-                actions={isManagementOrExec() ? [<Button key="del" type="link" danger icon={<DeleteOutlined />} onClick={() => handleDelete(a.id)} />] : []}
+                actions={isManagementOrExec() ? [<Button key="del" type="link" danger icon={<DeleteOutlined />} onClick={() => handleDelete(a.id, a.title)} />] : []}
               >
                 <List.Item.Meta
                   avatar={<SoundOutlined style={{ fontSize: 24, color: '#1890ff' }} />}
                   title={<Space>{a.title}<Text type="secondary" style={{ fontSize: 12 }}>{a.createdAt?.slice(0, 10)}</Text></Space>}
-                  description={descNode}
+                  description={
+                    <div>
+                      <div style={{ marginBottom: 6 }}>
+                        <Text type="secondary" style={{ fontSize: 12 }}>接受人：</Text>
+                        <Space size={2} wrap>
+                          {ranks.length > 0
+                            ? ranks.map((r) => <Tag key={r} style={{ fontSize: 11 }}>{RANK_LABELS[r as MemberRank]}</Tag>)
+                            : <Tag style={{ fontSize: 11 }}>全员</Tag>}
+                        </Space>
+                      </div>
+                      <div style={{ whiteSpace: 'pre-wrap' }}>{a.content}</div>
+                    </div>
+                  }
                 />
               </List.Item>
             );

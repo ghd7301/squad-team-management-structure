@@ -56,6 +56,9 @@ export default function OrganizationPage() {
   const byRank: Record<string, Member[]> = {};
   members.forEach((m) => { if (!byRank[m.rank]) byRank[m.rank] = []; byRank[m.rank].push(m); });
 
+  const membersByDir: Record<string, Member[]> = {};
+  members.forEach((m) => { m.execDirections.forEach((code) => { if (!membersByDir[code]) membersByDir[code] = []; membersByDir[code].push(m); }); });
+
   const dirName = (code: string) => directions.find((d) => d.code === code)?.name || code;
 
   return (
@@ -92,7 +95,7 @@ export default function OrganizationPage() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12 }}>
           {directions.map((dir) => {
-            const dirMembers = members.filter((m) => m.execDirections.includes(dir.code));
+            const dirMembers = membersByDir[dir.code] || [];
             return (
               <div
                 key={dir.id}

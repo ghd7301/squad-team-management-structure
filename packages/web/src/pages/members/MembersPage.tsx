@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Table, Card, Input, Select, Typography, Space, Button, Modal, Form, message } from 'antd';
 import { SearchOutlined, PlusOutlined, DownloadOutlined } from '@ant-design/icons';
@@ -33,10 +33,13 @@ export default function MembersPage() {
   const [addForm] = Form.useForm();
   const [adding, setAdding] = useState(false);
 
+  const pageRef = useRef(page);
+  pageRef.current = page;
+
   const fetchMembers = useCallback(() => {
     setLoading(true);
     const params: Record<string, unknown> = {
-      page, pageSize,
+      page: pageRef.current, pageSize,
       status: filterStatus === 'all' ? undefined : filterStatus,
       rank: filterRank === 'all' ? undefined : filterRank,
       specialization: filterSpec === 'all' ? undefined : filterSpec,
@@ -48,12 +51,12 @@ export default function MembersPage() {
         setTotal(res.data.total || 0);
       })
       .finally(() => setLoading(false));
-  }, [page, pageSize, search, filterStatus, filterRank, filterSpec]);
+  }, [pageSize, search, filterStatus, filterRank, filterSpec]);
 
-  useEffect(() => { fetchMembers(); }, [fetchMembers]);
-
-  // 筛选或搜索变化时回到第 1 页
+  // 筛选/搜索变化 → 回到第1页（page变化后自动触发fetch）
   useEffect(() => { setPage(1); }, [search, filterStatus, filterRank, filterSpec]);
+  // 页码或筛选条件变化时拉取数据
+  useEffect(() => { fetchMembers(); }, [fetchMembers, page]);
 
   const handleAdd = async (values: Record<string, unknown>) => {
     setAdding(true);
@@ -122,7 +125,7 @@ export default function MembersPage() {
     { title: '入队', dataIndex: 'joinDate', width: 100 },
     ...(isManagement() ? [{ title: '操作', key: 'action', width: 80, render: (_: unknown, r: Member) => (
       <Button size="small" type="link" onClick={(e) => { e.stopPropagation(); setPromoteTarget(r.id); }}
-        disabled={!RANK_ORDER.includes(r.rank as MemberRank) || r.rank === MemberRank.ELITE || r.status === 'retired'}>晋升</Button>
+        disabled={!RANK_ORDER.includes(r.rank as MemberRank) || (r.rank as MemberRank) === MemberRank.ELITE || r.status === 'retired'}>晋升</Button>
     )}] : []),
   ];
 
@@ -133,7 +136,7 @@ export default function MembersPage() {
         <Space wrap>
           <Input placeholder="搜索 ID 或昵称" prefix={<SearchOutlined />} value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 240 }} allowClear />
           <Select value={filterStatus} onChange={setFilterStatus} style={{ width: 110 }} options={[{ value: 'all', label: '全部状态' }, { value: 'active', label: '现役' }, { value: 'retired', label: '退役' }]} />
-          <Select value={filterRank} onChange={setFilterRank} style={{ width: 120 }} options={[{ value: 'all', label: '全部等级' }, ...[MemberRank.RECRUIT, MemberRank.RESERVE, MemberRank.MEMBER, MemberRank.ELITE].map((r) => ({ value: r, label: RANK_LABELS[r] }))]} />
+          <Select value={filterRank} onChange={setFilterRank} style={{ width: 120 }} options={[{ value: 'all', label: '全部等级' }, ...RANK_ORDER.map((r) => ({ value: r, label: RANK_LABELS[r] }))]} />
           <Select value={filterSpec} onChange={setFilterSpec} style={{ width: 140 }} options={[{ value: 'all', label: '全部专精' }, ...Object.values(Specialization).map((s) => ({ value: s, label: SPECIALIZATION_LABELS[s] }))]} />
           <Button icon={<DownloadOutlined />} onClick={handleExport}>导出</Button>
           {canAddMember() && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddOpen(true)}>添加成员</Button>}
@@ -161,7 +164,7 @@ export default function MembersPage() {
         <Form form={addForm} layout="vertical" onFinish={handleAdd}>
           <Form.Item name="qqNickname" label="昵称" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="username" label="登录用户名" help="用于登录系统，留空则自动生成"><Input placeholder="如: player01" /></Form.Item>
-          <Form.Item name="password" label="登录密码" help="留空可后续自行设置"><Input.Password placeholder="至少6位" /></Form.Item>
+          <Form.Item name="password" label="登录密码" help="留空可后续自行设置，填写则需至少8位且含字母+数字"><Input.Password placeholder="至少8位，含字母+数字" /></Form.Item>
           <Form.Item name="steamId" label="Steam ID"><Input /></Form.Item>
           <Form.Item name="rank" label="初始等级" initialValue="recruit">
             <Select options={RANK_ORDER.map((r) => ({ value: r, label: RANK_LABELS[r] }))} />

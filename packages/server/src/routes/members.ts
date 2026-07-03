@@ -255,11 +255,14 @@ export async function memberRoutes(app: FastifyInstance) {
       return dirs.length > 0;
     }).length;
 
-    // 比赛统计
-    const totalMatches = await prisma.match.count();
-    const winCount = await prisma.match.count({ where: { result: 'win' } });
+    // 近期比赛（前后一个月）
+    const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const oneMonthLater = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const recentMatches = await prisma.match.count({
+      where: { matchTime: { gte: oneMonthAgo, lte: oneMonthLater } },
+    });
 
-    return { success: true, data: { total: active.length, byRank, newThisMonth, activityRate, eventsThisMonth, mgmtCount, execCount, totalMatches, winCount } };
+    return { success: true, data: { total: active.length, byRank, newThisMonth, activityRate, eventsThisMonth, mgmtCount, execCount, recentMatches } };
   });
 
   // ── 详情 ──

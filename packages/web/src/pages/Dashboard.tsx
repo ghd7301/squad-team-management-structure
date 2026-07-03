@@ -14,7 +14,7 @@ const RANK_ORDER = [MemberRank.ELITE, MemberRank.MEMBER, MemberRank.RESERVE, Mem
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [stats, setStats] = useState<{ total: number; byRank: Record<string, number>; newThisMonth: number; activityRate: number; eventsThisMonth: number; mgmtCount: number; execCount: number; totalMatches: number; winCount: number } | null>(null);
+  const [stats, setStats] = useState<{ total: number; byRank: Record<string, number>; newThisMonth: number; activityRate: number; eventsThisMonth: number; mgmtCount: number; execCount: number; recentMatches: number } | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function DashboardPage() {
           { title: '本月新增', value: stats.newThisMonth, suffix: '人', icon: <UserAddOutlined />, color: '#2d7a4f', bg: '#e8f5e9', onClick: () => navigate('/members') },
           { title: '本月活动', value: stats.eventsThisMonth, suffix: '场', icon: <CalendarOutlined />, color: '#c44d34', bg: '#fbe9e7', onClick: () => navigate('/events') },
           { title: '近30天活跃率', value: stats.activityRate, suffix: '%', icon: <RiseOutlined />, color: '#2c5f8a', bg: '#e3f2fd' },
-          { title: '赛事竞技', value: stats.totalMatches, suffix: `胜${stats.winCount}`, icon: <TrophyOutlined />, color: '#7b3f8c', bg: '#f3e5f5', onClick: () => navigate('/competitive') },
+          { title: '近期赛事', value: stats.recentMatches, suffix: '场', icon: <TrophyOutlined />, color: '#7b3f8c', bg: '#f3e5f5', onClick: () => navigate('/competitive') },
         ].map((item, i) => (
           <Col xs={24} sm={12} lg={6} key={i}>
             <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" hoverable={!!item.onClick} onClick={item.onClick}

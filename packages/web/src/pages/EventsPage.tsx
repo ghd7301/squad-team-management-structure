@@ -35,15 +35,13 @@ export default function EventsPage() {
   const myMemberId = useAuthStore((s) => s.user?.memberId);
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm] = Form.useForm();
+  const [registeringId, setRegisteringId] = useState<string | null>(null);
 
   // 活动类型可选范围：管理层全开，执行组可创建开会/复盘/团建，普通队员仅团建
   const isExec = useAuthStore((s) => (s.user?.execDirections || []).length > 0);
   const eventTypeOptions = (() => {
     if (canManage()) {
-      // 管理层可创建所有类型（新训、队标考核除外）
-      return Object.values(EventType)
-        .filter((t) => t !== EventType.NEW_RECRUIT && t !== EventType.TAG_EXAM)
-        .map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }));
+      return Object.values(EventType).map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }));
     }
     if (isExec) {
       // 执行组成员可创建开会、复盘、团建
@@ -59,7 +57,7 @@ export default function EventsPage() {
 
   const rankOptions = Object.values(MemberRank).map((r) => ({ value: r, label: RANK_LABELS[r] }));
 
-  const fetchEvents = () => { client.get('/events').then((r) => setEvents(r.data.data)); };
+  const fetchEvents = () => { client.get('/events').then((r) => setEvents(r.data.data)).catch(() => message.error('加载活动列表失败')); };
   useEffect(() => { fetchEvents(); }, []);
 
   const handleCreate = async (values: Record<string, unknown>) => {
@@ -82,11 +80,13 @@ export default function EventsPage() {
   };
 
   const handleRegister = async (eventId: string) => {
+    setRegisteringId(eventId);
     try {
       const res = await client.post(`/events/${eventId}/register`);
       if (res.data.success) { message.success('报名成功'); fetchEvents(); }
       else message.error(res.data.error);
     } catch { message.error('操作失败'); }
+    finally { setRegisteringId(null); }
   };
 
   const handleExport = async (eventId: string) => {
@@ -125,11 +125,13 @@ export default function EventsPage() {
   };
 
   const handleCancelReg = async (eventId: string) => {
+    setRegisteringId(eventId);
     try {
       const res = await client.post(`/events/${eventId}/cancel`);
       if (res.data.success) { message.success('已取消报名'); fetchEvents(); }
       else message.error(res.data.error);
     } catch { message.error('操作失败'); }
+    finally { setRegisteringId(null); }
   };
 
   const registeredCount = (e: EventData) => e.registrations.filter((r) => r.status !== 'cancelled').length;
@@ -162,19 +164,20 @@ export default function EventsPage() {
               render: (_: unknown, r: EventData) => <span style={{ color: registeredCount(r) >= (r.maxAttendees || 99) ? '#f5222d' : '#52c41a', fontWeight: 600 }}>{registeredCount(r)}/{r.maxAttendees || '-'}</span> },
             { title: '操作', key: 'action', width: 200, render: (_: unknown, r: EventData) => {
               const st = myRegStatus(r);
+              const busy = registeringId === r.id;
               return (
                 <Space size={4}>
                   {st === 'none' && (
-                    <Button size="small" type="primary" onClick={() => handleRegister(r.id)}>报名</Button>
+                    <Button size="small" type="primary" loading={busy} onClick={() => handleRegister(r.id)}>报名</Button>
                   )}
                   {st === 'registered' && (
                     <>
                       <Tag color="blue">已报名</Tag>
-                      <Button size="small" onClick={() => handleCancelReg(r.id)}>取消</Button>
+                      <Button size="small" loading={busy} onClick={() => handleCancelReg(r.id)}>取消</Button>
                     </>
                   )}
                   {st === 'cancelled' && (
-                    <Tag color="default">已取消</Tag>
+                    <Tag color="default" title="已取消报名，不可重新报名，需联系管理员">已取消</Tag>
                   )}
                   {r.matchId && (
                     <Button size="small" onClick={() => navigate(`/competitive?match=${r.matchId}`)}>赛事</Button>
@@ -182,7 +185,13 @@ export default function EventsPage() {
                   {(canManage() || isHrExec || isCompExec) && (
                     <>
                       {(canManage() || isCompExec) && <Button size="small" icon={<DownloadOutlined />} onClick={() => handleExport(r.id)}>导出</Button>}
-                      {(canManage() || isHrExec) && <Button size="small" danger onClick={async () => { try { await client.delete(`/events/${r.id}`); fetchEvents(); } catch { message.error('删除失败'); } }}>删除</Button>}
+                      {(canManage() || isHrExec) && <Button size="small" danger onClick={() => {
+                        Modal.confirm({
+                          title: '确认删除', content: `确定要删除活动「${r.title}」吗？删除后不可恢复。`,
+                          okText: '删除', okButtonProps: { danger: true },
+                          onOk: async () => { try { await client.delete(`/events/${r.id}`); fetchEvents(); } catch { message.error('删除失败'); } },
+                        });
+                      }}>删除</Button>}
                     </>
                   )}
                 </Space>

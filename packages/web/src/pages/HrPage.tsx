@@ -25,23 +25,24 @@ function PenaltyTab() {
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
   const [memberOptions, setMemberOptions] = useState<Array<{ id: string; label: string }>>([]);
+  const isManagement = useAuthStore((s) => s.isManagement);
 
   useEffect(() => {
-    client.get('/hr/penalties').then((r) => setList(r.data.data));
+    client.get('/hr/penalties').then((r) => setList(r.data.data)).catch(() => message.error('加载处分记录失败'));
     client.get('/members', { params: { status: 'active', pageSize: 200 } }).then((r) => {
       setMemberOptions(r.data.data.map((m: { id: string; gameId: string; qqNickname: string; steamId: string }) => {
         const steamSuffix = m.steamId ? ` (..${m.steamId.slice(-4)})` : '';
         return { value: m.id, label: `${m.qqNickname || m.gameId}${steamSuffix}` };
       }));
-    });
+    }).catch(() => {});
   }, []);
 
   const handleCreate = async (values: Record<string, string>) => {
     try {
       const res = await client.post('/hr/penalties', values);
-      if (res.data.success !== false) {
+      if (res.data.success) {
         message.success('已记录'); setOpen(false); form.resetFields();
-        client.get('/hr/penalties').then((r) => setList(r.data.data));
+        client.get('/hr/penalties').then((r) => setList(r.data.data)).catch(() => {});
       } else {
         message.error(res.data.error || '操作失败');
       }
@@ -54,7 +55,7 @@ function PenaltyTab() {
   };
 
   return (
-    <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" extra={<Button icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>记录处分</Button>}>
+    <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" extra={isManagement() ? <Button icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>记录处分</Button> : undefined}>
       <Table dataSource={list} rowKey="id" pagination={false} size="small"
         columns={[
           { title: '成员', dataIndex: 'memberName', width: 120 },
@@ -86,13 +87,18 @@ function DonationTab() {
   const [totalAmount, setTotalAmount] = useState(0);
   const [form] = Form.useForm();
   const [memberOpts, setMemberOpts] = useState<Array<{ id: string; label: string }>>([]);
+  const canCreateDonation = useAuthStore((s) => {
+    const roles = s.user?.roleCodes || [];
+    if (roles.some((r) => ['captain', 'vice_captain'].includes(r))) return true;
+    return (s.user?.execDirections || []).includes('exec_finance');
+  });
 
   const fetchDonations = (p = 1, ps?: number) => {
     const psActual = ps || pageSize;
     client.get('/hr/donations', { params: { page: p, pageSize: psActual } }).then((r) => {
       setList(r.data.data); setTotal(r.data.total || 0); setPage(p); setPageSize(psActual);
       setTotalAmount(r.data.totalAmount || 0);
-    });
+    }).catch(() => message.error('加载捐款记录失败'));
   };
 
   useEffect(() => {
@@ -102,23 +108,19 @@ function DonationTab() {
         const steamSuffix = m.steamId ? ` (..${m.steamId.slice(-4)})` : '';
         return { value: m.id, label: `${m.qqNickname || m.gameId}${steamSuffix}` };
       }));
-    });
+    }).catch(() => {});
   }, []);
 
   const handleCreate = async (values: Record<string, string>) => {
     try {
       const res = await client.post('/hr/donations', values);
-      if (res.data.success !== false) {
-        message.success('已记录'); setOpen(false); form.resetFields();
-        fetchDonations(page);
-      } else {
-        message.error(res.data.error || '操作失败');
-      }
+      if (res.data.success) { message.success('已记录'); setOpen(false); form.resetFields(); fetchDonations(page); }
+      else message.error(res.data.error || '操作失败');
     } catch { message.error('操作失败'); }
   };
 
   return (
-    <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" extra={<><span style={{ marginRight: 12, fontWeight: 600, color: '#52c41a' }}>合计: ¥{totalAmount}</span><Button icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>记录捐款</Button></>}>
+    <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" extra={<><span style={{ marginRight: 12, fontWeight: 600, color: '#52c41a' }}>合计: ¥{totalAmount}</span>{canCreateDonation && <Button icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>记录捐款</Button>}</>}>
       <Table dataSource={list} rowKey="id" size="small"
         pagination={{ current: page, pageSize, total, showSizeChanger: true, pageSizeOptions: ['10','20','50'], onChange: (p, ps) => fetchDonations(p, ps) }}
         columns={[
@@ -149,23 +151,22 @@ function ComplaintTab() {
   const [memberOpts, setMemberOpts] = useState<Array<{ value: string; label: string }>>([]);
   const canHandle = useAuthStore((s) => {
     const roles = s.user?.roleCodes || [];
-    if (roles.some((r) => ['captain', 'vice_captain'].includes(r))) return true;
-    return (s.user?.execDirections || []).includes('exec_hr');
+    return roles.some((r) => ['captain', 'vice_captain'].includes(r));
   });
 
-  const fetch = () => { client.get('/hr/complaints').then((r) => setList(r.data.data)); };
-  useEffect(() => { fetch();
+  const fetchComplaints = () => { client.get('/hr/complaints').then((r) => setList(r.data.data)).catch(() => message.error('加载投诉列表失败')); };
+  useEffect(() => { fetchComplaints();
     client.get('/members', { params: { status: 'active', pageSize: 200 } }).then((r) => {
       setMemberOpts(r.data.data.map((m: { id: string; gameId: string; qqNickname: string }) => ({
         value: m.id, label: `${m.qqNickname || m.gameId}`,
       })));
-    });
+    }).catch(() => {});
   }, []);
 
   const handleSubmit = async (values: Record<string, string>) => {
     try {
       const res = await client.post('/hr/complaints', { description: values.description, targetId: values.targetId || '' });
-      if (res.data.success) { message.success('投诉已提交'); setSubmitOpen(false); submitForm.resetFields(); fetch(); }
+      if (res.data.success) { message.success('投诉已提交'); setSubmitOpen(false); submitForm.resetFields(); fetchComplaints(); }
       else message.error(res.data.error);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || '提交失败';
@@ -177,7 +178,7 @@ function ComplaintTab() {
     if (!handleOpen) return;
     try {
       const res = await client.put(`/hr/complaints/${handleOpen}`, values);
-      if (res.data.success) { message.success('已处理'); setHandleOpen(null); fetch(); }
+      if (res.data.success) { message.success('已处理'); setHandleOpen(null); fetchComplaints(); }
       else message.error(res.data.error);
     } catch { message.error('操作失败'); }
   };

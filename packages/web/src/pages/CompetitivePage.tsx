@@ -26,7 +26,8 @@ export default function CompetitivePage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState<Match | null>(null);
   const [detailOpen, setDetailOpen] = useState<Match | null>(null);
-  const [form] = Form.useForm();
+  const [createForm] = Form.useForm();
+  const [editForm] = Form.useForm();
   const [rosterForm] = Form.useForm();
   const canManageComp = useAuthStore((s) => s.canManageCompetitive);
   const navigate = useNavigate();
@@ -34,9 +35,11 @@ export default function CompetitivePage() {
 
   const [searchParams] = useSearchParams();
 
-  const fetch = (): Promise<Match[]> => client.get('/matches').then((r) => { setMatches(r.data.data); return r.data.data; });
+  const fetchMatches = (): Promise<Match[]> =>
+    client.get('/matches').then((r) => { setMatches(r.data.data); return r.data.data; })
+      .catch(() => { message.error('加载比赛列表失败'); return []; });
   useEffect(() => {
-    fetch().then((list: Match[]) => {
+    fetchMatches().then((list: Match[]) => {
       const matchId = searchParams.get('match');
       if (matchId) {
         const m = list.find((x: Match) => x.id === matchId);
@@ -48,7 +51,7 @@ export default function CompetitivePage() {
   const fetchMembers = () => {
     client.get('/members', { params: { status: 'active', pageSize: 200 } }).then((r) => {
       setMembers(r.data.data.map((m: MemberOption) => ({ id: m.id, gameId: m.gameId, qqNickname: m.qqNickname || m.gameId })));
-    });
+    }).catch(() => {});
   };
 
   const handleCreate = async (values: Record<string, unknown>) => {
@@ -58,7 +61,7 @@ export default function CompetitivePage() {
       }
       const res = await client.post('/matches', values);
       if (res.data.success !== false) {
-        message.success('已创建'); setCreateOpen(false); form.resetFields(); fetch();
+        message.success('已创建'); setCreateOpen(false); form.resetFields(); fetchMatches();
       } else {
         message.error(res.data.error || '创建失败');
       }
@@ -70,30 +73,36 @@ export default function CompetitivePage() {
     try {
       const res = await client.put(`/matches/${editOpen.id}`, values);
       if (res.data.success !== false) {
-        message.success('已更新'); setEditOpen(null); fetch();
+        message.success('已更新'); setEditOpen(null); fetchMatches();
       } else {
         message.error(res.data.error || '更新失败');
       }
     } catch { message.error('更新失败'); }
   };
 
+  const refreshDetail = async (matchId: string) => {
+    try {
+      const res = await client.get(`/matches/${matchId}`);
+      if (res.data.success) setDetailOpen(res.data.data);
+    } catch {}
+  };
+
   const handleAddRoster = async (values: { memberId: string; role: string; position?: string }) => {
     if (!detailOpen) return;
-    await client.post(`/matches/${detailOpen.id}/roster`, values);
-    message.success('已添加队员'); rosterForm.resetFields();
-    // 更新详情
-    const res = await client.get('/matches');
-    const updated = res.data.data.find((m: Match) => m.id === detailOpen.id);
-    if (updated) setDetailOpen(updated);
+    try {
+      const res = await client.post(`/matches/${detailOpen.id}/roster`, values);
+      if (res.data.success) { message.success('已添加队员'); rosterForm.resetFields(); refreshDetail(detailOpen.id); }
+      else message.error(res.data.error);
+    } catch { message.error('添加失败'); }
   };
 
   const handleRemoveRoster = async (rosterId: string) => {
     if (!detailOpen) return;
-    await client.delete(`/matches/${detailOpen.id}/roster/${rosterId}`);
-    message.success('已移除');
-    const res = await client.get('/matches');
-    const updated = res.data.data.find((m: Match) => m.id === detailOpen.id);
-    if (updated) setDetailOpen(updated);
+    try {
+      const res = await client.delete(`/matches/${detailOpen.id}/roster/${rosterId}`);
+      if (res.data.success) { message.success('已移除'); refreshDetail(detailOpen.id); }
+      else message.error(res.data.error);
+    } catch { message.error('移除失败'); }
   };
 
   return (
@@ -118,16 +127,22 @@ export default function CompetitivePage() {
             { title: '操作', key: 'action', width: 180, render: (_: unknown, r: Match) => (
               <Space size={4}>
                 <Button size="small" onClick={() => { setDetailOpen(r); fetchMembers(); }}>详情</Button>
-                {canManageComp() && <Button size="small" onClick={() => { fetchMembers(); setEditOpen(r); form.setFieldsValue(r); }}>录入结果</Button>}
-                {canManageComp() && <Button size="small" danger icon={<DeleteOutlined />} onClick={async () => { try { await client.delete(`/matches/${r.id}`); fetch(); } catch { message.error('删除失败'); } }} />}
+                {canManageComp() && <Button size="small" onClick={() => { fetchMembers(); setEditOpen(r); setTimeout(() => editForm.setFieldsValue(r), 100); }}>录入结果</Button>}
+                {canManageComp() && <Button size="small" danger icon={<DeleteOutlined />} onClick={() => {
+                  Modal.confirm({
+                    title: '确认删除', content: `确定要删除这场比赛吗？参赛名单和积分记录将一并删除。`,
+                    okText: '删除', okButtonProps: { danger: true },
+                    onOk: async () => { try { await client.delete(`/matches/${r.id}`); fetchMatches(); } catch { message.error('删除失败'); } },
+                  });
+                }} />}
               </Space>
             )},
           ]} />
       </Card>
 
       {/* 创建 */}
-      <Modal title="创建比赛" open={createOpen} onCancel={() => setCreateOpen(false)} onOk={() => form.submit()}>
-        <Form form={form} layout="vertical" onFinish={handleCreate}>
+      <Modal title="创建比赛" open={createOpen} onCancel={() => setCreateOpen(false)} onOk={() => createForm.submit()}>
+        <Form form={createForm} layout="vertical" onFinish={handleCreate}>
           <Form.Item name="name" label="比赛名称"><Input placeholder="如: 2026春季联赛决赛" /></Form.Item>
           <Form.Item name="opponent" label="对手战队" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="matchTime" label="比赛时间" rules={[{ required: true }]}>
@@ -142,8 +157,8 @@ export default function CompetitivePage() {
       </Modal>
 
       {/* 录入结果 */}
-      <Modal title="录入比赛结果" open={!!editOpen} onCancel={() => setEditOpen(null)} onOk={() => form.submit()}>
-        <Form form={form} layout="vertical" onFinish={handleResult}>
+      <Modal title="录入比赛结果" open={!!editOpen} onCancel={() => setEditOpen(null)} onOk={() => editForm.submit()}>
+        <Form form={editForm} layout="vertical" onFinish={handleResult}>
           <Form.Item name="ourScore" label="我方票数"><Input type="number" /></Form.Item>
           <Form.Item name="oppScore" label="对方票数"><Input type="number" /></Form.Item>
           <Form.Item name="result" label="结果"><Select options={[{ value: 'win', label: '胜' }, { value: 'loss', label: '负' }, { value: 'draw', label: '平' }]} /></Form.Item>
@@ -193,9 +208,19 @@ export default function CompetitivePage() {
                     }},
                     { title: '角色', dataIndex: 'role', width: 70, render: (v: string) => <Tag color={v === 'starter' ? '#1890ff' : '#fa8c16'}>{ROSTER_ROLE_LABELS[v] || v}</Tag> },
                     { title: '位置', dataIndex: 'position', width: 90, render: (v: string) => v || '-' },
-                    { title: '', key: 'action', width: 50, render: (_, r) => (
-                      <Button size="small" danger icon={<DeleteOutlined />} onClick={() => handleRemoveRoster((r as Record<string, unknown>).id as string)} />
-                    )},
+                    { title: '', key: 'action', width: 50, render: (_, r) => {
+                      const roster = r as Record<string, unknown>;
+                      const memberName = members.find((x) => x.id === roster.memberId)?.qqNickname || roster.memberId;
+                      return (
+                        <Button size="small" danger icon={<DeleteOutlined />} onClick={() => {
+                          Modal.confirm({
+                            title: '确认移除', content: `确定要移除「${memberName}」吗？`,
+                            okText: '移除', okButtonProps: { danger: true },
+                            onOk: () => handleRemoveRoster(roster.id as string),
+                          });
+                        }} />
+                      );
+                    }},
                   ]}
                 />
 

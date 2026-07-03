@@ -20,6 +20,15 @@ export async function competitiveRoutes(app: FastifyInstance) {
     return { success: true, data: matches };
   });
 
+  // GET /api/matches/:id — 单条比赛详情
+  app.get('/matches/:id', async (request: FastifyRequest) => {
+    if (!request.user) return { success: false, error: '请先登录' };
+    const { id } = request.params as { id: string };
+    const match = await prisma.match.findUnique({ where: { id }, include: { roster: true } });
+    if (!match) return { success: false, error: '比赛不存在' };
+    return { success: true, data: match };
+  });
+
   // POST /api/matches — 创建比赛（管理层+竞技方向）
   app.post('/matches', async (request: FastifyRequest) => {
     if (!checkCanManageMatch(request)) {

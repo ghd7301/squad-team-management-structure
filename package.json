@@ -1,0 +1,19 @@
+{
+  "name": "st-squad",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel -r run dev",
+    "dev:web": "pnpm --filter @st-squad/web run dev",
+    "dev:server": "pnpm --filter @st-squad/server run dev",
+    "build": "pnpm -r run build",
+    "db:migrate": "pnpm --filter @st-squad/server run db:migrate",
+    "db:seed": "pnpm --filter @st-squad/server run db:seed",
+    "db:studio": "pnpm --filter @st-squad/server run db:studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  }
+}

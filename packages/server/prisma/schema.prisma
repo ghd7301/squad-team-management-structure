@@ -1,0 +1,577 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "rhel-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// 成员
+// ============================================================
+model Member {
+  id        String   @id @default(uuid())
+  gameId    String
+  steamId   String?
+  qqOpenId  String?  @unique
+  qqNickname String?
+  qqAvatar  String?  @db.Text
+  username   String?  @unique
+  passwordHash String?
+  status    String   @default("applying") // applying | recruit | reserve | member | elite | executive | command | retired
+  rank      String   @default("recruit")  // recruit | reserve | member | elite | executive | command
+
+  // 时段 & 时区
+  availableSlots String?  @db.Text
+  timezone       String?
+
+  // 专精方向（多选，存储为逗号分隔或 JSON 数组）
+  specializations String @default("[]") // JSON: ["I","V"]
+
+  // 执行组方向（多选）
+  execDirections String @default("[]")
+
+  // 导师
+  mentorId String?
+  mentor  Member?  @relation("MentorMentees", fields: [mentorId], references: [id])
+  mentees Member[] @relation("MentorMentees")
+
+  // 退役
+  retiredAt    String?
+  retireReason String?  @db.Text
+
+  // 管理层内部标签（仅管理层可见，最长300字）
+  managementNotes  String?  @db.Text
+
+  // Steam 游戏时长（分钟）
+  squadPlaytime    Int?
+
+  // 安全
+  tokenVersion     Int      @default(1)
+  loginAttempts    Int      @default(0)
+  lockedUntil      DateTime?
+
+  // 时间戳
+  joinDate  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联
+  roleAssignments    RoleAssignment[]
+  tagRecords         TagRecord[]
+  gameIdHistories    GameIdHistory[]
+  rankHistories      RankHistory[]
+  specHistories      SpecializationHistory[]
+  trainingScores     TrainingScore[]
+  trainingRegs       TrainingRegistration[]
+  eventRegs          EventRegistration[]
+  attendances        Attendance[]
+  penalties          Penalty[]
+  reporterComplaints Complaint[]  @relation("ReporterComplaints")
+  targetComplaints   Complaint[]  @relation("TargetComplaints")
+  donations          Donation[]
+  pointsRecords      PointsRecord[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+
+  @@index([status])
+  @@index([rank])
+  @@index([gameId])
+}
+
+// ============================================================
+// 游戏 ID 改名历史
+// ============================================================
+model GameIdHistory {
+  id        String   @id @default(uuid())
+  memberId  String
+  oldId     String
+  newId     String
+  changedAt DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+// ============================================================
+// 晋升/降级历史
+// ============================================================
+model RankHistory {
+  id         String   @id @default(uuid())
+  memberId   String
+  fromRank   String
+  toRank     String
+  reason     String?  @db.Text
+  operatorId String
+  createdAt  DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+// ============================================================
+// 专精变更历史
+// ============================================================
+model SpecializationHistory {
+  id         String   @id @default(uuid())
+  memberId   String
+  fromSpecs  String   @db.Text // JSON
+  toSpecs    String   @db.Text // JSON
+  reason     String?  @db.Text
+  operatorId String
+  createdAt  DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+// ============================================================
+// 角色
+// ============================================================
+model Role {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?  @db.Text
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  permissions     RolePermission[]
+  roleAssignments RoleAssignment[]
+}
+
+model RolePermission {
+  id           String @id @default(uuid())
+  roleId       String
+  permission   String
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permission])
+}
+
+model RoleAssignment {
+  id       String @id @default(uuid())
+  memberId String
+  roleId   String
+  assignedBy String?
+  assignedAt DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, roleId])
+}
+
+// ============================================================
+// 队标记录
+// ============================================================
+model TagRecord {
+  id         String   @id @default(uuid())
+  memberId   String
+  bracket    String   // none | bracket | dash | equal
+  suffix     String   // C | I | H | V | IV 等
+  fullTag    String   // 完整队标字符串，如 "=S.T.I="
+  isActive   Boolean  @default(true)
+  assignedAt DateTime @default(now())
+  approvedBy String?
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([isActive])
+}
+
+// ============================================================
+// 活动
+// ============================================================
+model Event {
+  id           String   @id @default(uuid())
+  title        String
+  type         String   // official_match | training_match | new_recruit | internal_scrim | teambuild | tag_exam
+  description  String?  @db.Text
+  notice       String?  @db.Text  // 注意事项（加粗标红展示）
+  serverId     String?
+  startTime    String
+  endTime      String
+  maxAttendees Int?
+  allowedRanks String?  @db.Text // JSON: ["recruit","reserve","member","elite","executive","command"]，null=全员可报名
+  location     String?
+  createdBy    String
+  matchId      String?  // 关联赛事竞技
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  registrations EventRegistration[]
+  attendances   Attendance[]
+
+  @@index([startTime])
+  @@index([type])
+}
+
+model EventRegistration {
+  id           String   @id @default(uuid())
+  eventId      String
+  memberId     String
+  status       String   @default("registered") // registered | checked_in | cancelled
+  registeredAt DateTime @default(now())
+  checkedInAt  DateTime?
+
+  event  Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, memberId])
+}
+
+// ============================================================
+// 考勤（签到）
+// ============================================================
+model Attendance {
+  id        String   @id @default(uuid())
+  memberId  String
+  eventId   String?
+  type      String   // event_checkin | seed | manual
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  member Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  event  Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([memberId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 训练科目 & 考核成绩
+// ============================================================
+model TrainingSubject {
+  id             String   @id @default(uuid())
+  name           String
+  type           String   @default("training") // training | exam
+  specialization String   // C | I | H | V | common
+  description    String?  @db.Text
+  allowedRanks   String?  @db.Text // JSON，如 ["recruit","reserve"]
+  scheduleTime   String?
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  scores TrainingScore[]
+  registrations TrainingRegistration[]
+
+  @@index([specialization])
+}
+
+model TrainingScore {
+  id         String   @id @default(uuid())
+  memberId   String
+  subjectId  String
+  result     String   // pass | fail
+  notes      String?  @db.Text
+  scoredBy   String
+  createdAt  DateTime @default(now())
+
+  member  Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  subject TrainingSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, subjectId])
+  @@index([memberId])
+}
+
+// ============================================================
+// 训练报名
+// ============================================================
+model TrainingRegistration {
+  id        String   @id @default(uuid())
+  memberId  String
+  subjectId String
+  status    String   @default("registered") // registered | cancelled
+  createdAt DateTime @default(now())
+
+  member  Member          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  subject TrainingSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, subjectId])
+}
+
+// ============================================================
+// 招新申请
+// ============================================================
+model RecruitmentApplication {
+  id              String   @id @default(uuid())
+  gameId          String
+  age             Int?
+  specialization  String   // C | I | H | V
+  availableSlots  String?  @db.Text
+  reason          String?  @db.Text
+  referrer        String?
+  source          String?  // 招新渠道
+  status          String   @default("pending") // pending | approved | rejected | in_training
+  reviewerNotes   String?  @db.Text
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([status])
+}
+
+// ============================================================
+// 服务器
+// ============================================================
+model Server {
+  id          String   @id @default(uuid())
+  name        String
+  type        String   // squad_training | teamspeak
+  ipPort      String
+  region      String?
+  maxPlayers  Int?
+  mapPool     String?  @db.Text // JSON
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  adminLogs AdminLog[]
+}
+
+// ============================================================
+// Admin 操作日志
+// ============================================================
+model AdminLog {
+  id          String   @id @default(uuid())
+  serverId    String
+  operatorId  String
+  targetSteamId String
+  action      String   // ban | kick | warn
+  reason      String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 比赛
+// ============================================================
+model Match {
+  id          String   @id @default(uuid())
+  name        String?
+  opponent    String
+  matchTime   String
+  server      String?
+  mapPool     String?  @db.Text // JSON
+  ourScore    Int?
+  oppScore    Int?
+  result      String?  // win | loss | draw
+  factions    String?  // e.g. "美军 vs 俄军"
+  playerCount Int?     // 参赛人数
+  mapName     String?  // 比赛地图
+  mods        String?  @db.Text // 使用的模组
+  mvpMemberId String?
+  vodUrl      String?  @db.Text
+  povUrl      String?  @db.Text
+  reviewNotes String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roster MatchRoster[]
+
+  @@index([matchTime])
+}
+
+model MatchRoster {
+  id       String @id @default(uuid())
+  matchId  String
+  memberId String
+  role     String // starter | substitute
+  position String? // SL | Medic | Vehicle 等
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, memberId])
+  @@index([matchId])
+}
+
+// ============================================================
+// 公告
+// ============================================================
+model Announcement {
+  id        String   @id @default(uuid())
+  title     String
+  content   String   @db.Text
+  category  String   // general | squad | training | recruitment
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// 通知
+// ============================================================
+model Notification {
+  id        String   @id @default(uuid())
+  memberId  String
+  type      String   // event_reminder | exam_result | promotion | tag_change | penalty | announcement
+  title     String
+  body      String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, isRead])
+}
+
+// ============================================================
+// 投诉 / 纠纷工单
+// ============================================================
+model Complaint {
+  id          String   @id @default(uuid())
+  reporterId  String
+  targetId    String?
+  description String   @db.Text
+  status      String   @default("pending") // pending | investigating | resolved
+  resolution  String?  @db.Text
+  handledBy   String?
+  handledAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  reporter Member @relation("ReporterComplaints", fields: [reporterId], references: [id], onDelete: Cascade)
+  target   Member? @relation("TargetComplaints", fields: [targetId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+// ============================================================
+// 处分记录
+// ============================================================
+model Penalty {
+  id          String   @id @default(uuid())
+  memberId    String
+  type        String   // warning | demerit | probation | dismissal
+  description String   @db.Text
+  evidence    String?  @db.Text
+  issuedBy    String
+  createdAt   DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+// ============================================================
+// 自愿捐款记录
+// ============================================================
+model Donation {
+  id        String   @id @default(uuid())
+  memberId  String
+  amount    Float
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 服务器租金缴纳记录
+// ============================================================
+model ServerPayment {
+  id        String   @id @default(uuid())
+  serverId  String
+  amount    Float
+  period    String   // 月份标识，如 "2026-01"
+  paidAt    DateTime @default(now())
+  notes     String?  @db.Text
+}
+
+// ============================================================
+// 积分记录
+// ============================================================
+model PointsRecord {
+  id        String   @id @default(uuid())
+  memberId  String
+  amount    Int      // 正数为获得，负数为扣除
+  reason    String   @db.Text
+  source    String   // match_win | match_mvp | tactic_plan | sl_performance | cmd_performance
+  refId     String?  // 关联的比赛/活动 ID
+  createdAt DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 操作审计日志
+// ============================================================
+model AuditLog {
+  id         String   @id @default(uuid())
+  memberId   String?
+  action     String   // 如 "member:create" "rank:change" "tag:assign"
+  target     String?  @db.Text // 操作对象，如被操作的成员 ID
+  detail     String?  @db.Text // JSON 详情
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  member Member? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  @@index([memberId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 执行组方向（可由管理层动态新建）
+// ============================================================
+model ExecDirection {
+  id          String   @id @default(uuid())
+  code        String   @unique   // e.g. "exec_recruit"
+  name        String             // e.g. "新兵营管理与训练"
+  description String?  @db.Text
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+// ============================================================
+// Steam64 黑名单（踢出后永不录用）
+// ============================================================
+model Blacklist {
+  id        String   @id @default(uuid())
+  steamId   String   @unique
+  reason    String?  @db.Text
+  kickedBy  String?
+  createdAt DateTime @default(now())
+}
+
+// ============================================================
+// 邀请码
+// ============================================================
+model InvitationCode {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  createdBy String
+  maxUses   Int      @default(1)
+  usedCount Int      @default(0)
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+}
+
+// ============================================================
+// 登录日志
+// ============================================================
+model LoginLog {
+  id        String   @id @default(uuid())
+  memberId  String?
+  username  String
+  ip        String?
+  success   Boolean
+  createdAt DateTime @default(now())
+}

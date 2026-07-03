@@ -1,0 +1,299 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --color-primary: #3abcbd;
+  --color-primary-light: #5fcccd;
+  --color-bg: #232323;
+  --color-sidebar: #232323;
+  --color-sidebar-hover: #3a3a3a;
+  --header-height: 56px;
+  --sidebar-width: 220px;
+  --sidebar-collapsed-width: 64px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  font-size: 14px;
+  color: #333;
+  background: var(--color-bg);
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 全局链接/文字舒适化 */
+body {
+  letter-spacing: 0.2px;
+  line-height: 1.6;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+/* ═══ 全局表格样式优化 ═══ */
+.ant-table {
+  font-size: 14px;
+}
+.ant-table-thead > tr > th {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a5568;
+  background: #f8fafc;
+  padding: 12px 16px;
+  border-bottom: 2px solid #e2e8f0;
+}
+.ant-table-tbody > tr > td {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  padding: 10px 16px;
+  line-height: 1.6;
+  border-bottom: 1px solid #f1f5f9;
+}
+.ant-table-tbody > tr:hover > td {
+  background: #f8fafc !important;
+}
+.ant-table-tbody > tr:last-child > td {
+  border-bottom: none;
+}
+
+/* 表格内 code / monospace 字体 */
+.ant-table td code {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', monospace;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+
+/* 表格内链接 */
+.ant-table td a {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+}
+
+/* 表格内所有文字强制字体 */
+.ant-table * {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* 隐藏浏览器原生密码显示按钮 */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/* 分页器 */
+.ant-pagination {
+  margin-top: 16px;
+}
+
+/* ═══ Descriptions 描述列表（基本信息） ═══ */
+.ant-descriptions-item-label,
+.ant-descriptions-item-content {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+}
+.ant-descriptions-item-label {
+  font-weight: 500;
+  color: #64748b;
+}
+.ant-descriptions-item-content {
+  color: #1e293b;
+}
+
+/* Descriptions 内的 code 标签去掉等宽字体 */
+.ant-descriptions-item-content code,
+.ant-timeline-item-content code {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+/* Timeline 时间线字体 */
+.ant-timeline-item-content {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+}
+
+/* ═══ 全局黑色容器：半透明黑 + 模糊 ═══ */
+/* Ant Design 卡片 */
+.ant-card {
+  background: rgba(0, 0, 0, 0) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35) !important;
+}
+.ant-card-head {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Tailwind bg-white 容器统一黑色 */
+.bg-white {
+  background-color: rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* 表格：黑色背景 + 浅色文字 */
+.ant-table {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+.ant-table-thead > tr > th {
+  background: rgba(0, 0, 0, 0.30) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.ant-table-tbody > tr > td {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.ant-table-tbody > tr:hover > td {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+.ant-table-cell-fix-left,
+.ant-table-cell-fix-right {
+  background: rgba(20, 20, 20, 0.95) !important;
+}
+
+/* 弹窗 / 抽屉 */
+.ant-modal-content,
+.ant-drawer-content {
+  background: rgba(15, 15, 15, 0.92) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.ant-modal-header {
+  background: transparent !important;
+}
+
+/* 气泡卡片 / 下拉菜单 */
+.ant-popover-inner,
+.ant-dropdown-menu {
+  background: rgba(15, 15, 15, 0.92) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ═══ 黑色容器内文字统一改浅色 ═══ */
+.ant-layout-content .ant-typography,
+.ant-layout-content h1.ant-typography,
+.ant-layout-content h2.ant-typography,
+.ant-layout-content h3.ant-typography,
+.ant-layout-content h4.ant-typography,
+.ant-layout-content h5.ant-typography,
+.ant-card .ant-typography,
+.ant-card h1.ant-typography,
+.ant-card h2.ant-typography,
+.ant-card h3.ant-typography,
+.ant-card h4.ant-typography,
+.ant-card h5.ant-typography,
+.ant-modal-content .ant-typography,
+.ant-modal-content h1.ant-typography,
+.ant-modal-content h2.ant-typography,
+.ant-modal-content h3.ant-typography,
+.ant-modal-content h4.ant-typography,
+.ant-modal-content h5.ant-typography {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Tabs 标签浅色，选中青色 */
+.ant-tabs-tab .ant-tabs-tab-btn {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #3abcbd !important;
+}
+
+/* 弹窗/卡片内通用文本、标签、描述 */
+.ant-modal-content,
+.ant-modal-title,
+.ant-modal-content label,
+.ant-card label,
+.ant-descriptions-item-label,
+.ant-descriptions-item-content,
+.ant-form-item-label > label,
+.ant-modal-confirm-content,
+.ant-modal-confirm-title {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* 关闭按钮、空状态等浅色化 */
+.ant-modal-close,
+.ant-drawer-close,
+.ant-empty-description {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+/* ═══ 具体选择器覆盖：黑底浅字 ═══ */
+/* 1. 灰色背景容器改黑 */
+#root .bg-gray-50 {
+  background-color: rgba(0, 0, 0, 0.65) !important;
+}
+
+/* 2 & 3. 深灰文字改白 */
+#root .text-gray-700,
+#root .text-gray-800 {
+  color: #ffffff !important;
+}
+
+/* 4. 表格空数据占位背景改黑 */
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder,
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder:hover > td,
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder > td {
+  background: rgba(0, 0, 0, 0.20) !important;
+}
+
+/* 5. 卡片文字改白 */
+.ant-card {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* 3. 内容区文字改白 */
+.ant-layout-content {
+  color: #ffffff !important;
+}
+
+/* 5 & 6. 统计组件标题与内容纯白不透明 */
+.ant-statistic .ant-statistic-title,
+.ant-statistic .ant-statistic-content {
+  color: #ffffff !important;
+}
+
+/* 7. 列表项 meta 标题与描述颜色 */
+.ant-list .ant-list-item .ant-list-item-meta .ant-list-item-meta-title {
+  color: #fa8c16 !important;
+}
+.ant-list .ant-list-item .ant-list-item-meta .ant-list-item-meta-description {
+  color: #ffffff !important;
+}
+
+/* 8. 下拉菜单项文字改白 */
+.ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item,
+.ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item,
+.ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-title,
+.ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-submenu-title {
+  color: #ffffff !important;
+}
+

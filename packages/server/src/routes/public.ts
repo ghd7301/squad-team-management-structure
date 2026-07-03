@@ -1,0 +1,118 @@
+import type { FastifyInstance } from 'fastify';
+import { prisma } from '../lib/prisma.js';
+import { env } from '../config.js';
+
+function safeJsonParse(s: string | null): string[] {
+  try {
+    return JSON.parse(s || '[]');
+  } catch {
+    return [];
+  }
+}
+
+const AVATAR_CACHE_TTL = 6 * 60 * 60 * 1000;
+const avatarCache = new Map<string, { url: string; ts: number }>();
+
+async function fetchSteamAvatars(steamIds: string[]): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  if (!env.STEAM_API_KEY) return result;
+
+  const now = Date.now();
+  const missing: string[] = [];
+  for (const id of steamIds) {
+    const cached = avatarCache.get(id);
+    if (cached && now - cached.ts < AVATAR_CACHE_TTL) {
+      result.set(id, cached.url);
+    } else {
+      missing.push(id);
+    }
+  }
+
+  for (let i = 0; i < missing.length; i += 100) {
+    const batch = missing.slice(i, i + 100);
+    try {
+      const url =
+        'https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/' +
+        `?key=${env.STEAM_API_KEY}&steamids=${batch.join(',')}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        response?: { players?: Array<{ steamid: string; avatarfull?: string }> };
+      };
+      const players = json.response?.players || [];
+      for (const p of players) {
+        if (p.avatarfull) {
+          avatarCache.set(p.steamid, { url: p.avatarfull, ts: now });
+          result.set(p.steamid, p.avatarfull);
+        }
+      }
+    } catch {
+      // Steam 不可达时静默跳过，前端回退默认头像
+    }
+  }
+
+  return result;
+}
+
+export async function publicRoutes(app: FastifyInstance) {
+  app.get('/public/members', async () => {
+    const members = await prisma.member.findMany({
+      where: { status: { notIn: ['retired', 'applying'] } },
+      orderBy: { joinDate: 'desc' },
+      select: {
+        id: true,
+        gameId: true,
+        qqNickname: true,
+        qqAvatar: true,
+        steamId: true,
+        rank: true,
+        specializations: true,
+      },
+    });
+
+    const needSteam = members
+      .filter((m) => !m.qqAvatar && m.steamId)
+      .map((m) => m.steamId as string);
+    const steamAvatars = await fetchSteamAvatars(needSteam);
+
+    return {
+      success: true,
+      data: members.map((m) => ({
+        id: m.id,
+        gameId: m.gameId,
+        nickname: m.qqNickname,
+        avatar: m.qqAvatar || (m.steamId ? steamAvatars.get(m.steamId) || null : null),
+        rank: m.rank,
+        specializations: safeJsonParse(m.specializations),
+      })),
+    };
+  });
+
+  app.get('/public/matches', async () => {
+    const matches = await prisma.match.findMany({
+      orderBy: { matchTime: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        opponent: true,
+        matchTime: true,
+        ourScore: true,
+        oppScore: true,
+        result: true,
+        factions: true,
+        mapName: true,
+        playerCount: true,
+      },
+    });
+    return { success: true, data: matches };
+  });
+
+  app.get('/public/stats', async () => {
+    const [memberCount, matchCount, winCount] = await Promise.all([
+      prisma.member.count({ where: { status: { notIn: ['retired', 'applying'] } } }),
+      prisma.match.count(),
+      prisma.match.count({ where: { result: 'win' } }),
+    ]);
+    return { success: true, data: { memberCount, matchCount, winCount } };
+  });
+}

@@ -27,14 +27,18 @@ export default function RecruitmentPage() {
   const [inviteForm] = Form.useForm();
   const isManagement = useAuthStore((s) => s.isManagement);
 
+  const canReview = isManagement() || (useAuthStore.getState().user?.execDirections || []).includes('exec_recruit');
+
   const fetchInvites = () => {
     client.get('/invitations').then((r) => { if (r.data.success) setInvites(r.data.data); }).catch(() => {});
   };
 
-  const fetch = () => {
-    client.get('/recruitment', { params: { status: filterStatus === 'all' ? undefined : filterStatus } }).then((r) => setApps(r.data.data));
+  const fetchApps = () => {
+    client.get('/recruitment', { params: { status: filterStatus === 'all' ? undefined : filterStatus } })
+      .then((r) => setApps(r.data.data))
+      .catch(() => message.error('加载申请列表失败'));
   };
-  useEffect(() => { fetch(); }, [filterStatus]);
+  useEffect(() => { fetchApps(); }, [filterStatus]);
   useEffect(() => { if (isManagement()) fetchInvites(); }, []);
 
   const handleReview = async () => {
@@ -43,7 +47,7 @@ export default function RecruitmentPage() {
       const res = await client.post(`/recruitment/${reviewOpen.id}/review`, { status: reviewOpen.action, notes });
       if (res.data.success) message.success('审核完成');
       else message.error(res.data.error);
-      setReviewOpen(null); setNotes(''); fetch();
+      setReviewOpen(null); setNotes(''); fetchApps();
     } catch { message.error('操作失败'); }
   };
 
@@ -63,7 +67,7 @@ export default function RecruitmentPage() {
             { title: '状态', dataIndex: 'status', width: 90, render: (v: string) => <Tag color={STATUS_TAGS[v]?.color}>{STATUS_TAGS[v]?.label || v}</Tag> },
             { title: '审核备注', dataIndex: 'reviewerNotes', width: 150, ellipsis: true },
             { title: '时间', dataIndex: 'createdAt', width: 100, render: (v: string) => v?.slice(0, 10) },
-            { title: '操作', key: 'action', width: 160, render: (_: unknown, r: App) => r.status === 'pending' ? (
+            { title: '操作', key: 'action', width: 160, render: (_: unknown, r: App) => r.status === 'pending' && canReview ? (
               <Space size={4}>
                 <Button size="small" type="primary" icon={<CheckOutlined />} onClick={() => setReviewOpen({ id: r.id, action: 'approved' })}>通过</Button>
                 <Button size="small" danger icon={<CloseOutlined />} onClick={() => setReviewOpen({ id: r.id, action: 'rejected' })}>拒绝</Button>
@@ -106,7 +110,13 @@ export default function RecruitmentPage() {
               { title: '截止时间', dataIndex: 'expiresAt', render: (v: string) => v ? v.slice(0, 10) : '永久' },
               { title: '生成时间', dataIndex: 'createdAt', render: (v: string) => v?.slice(0, 10) },
               { title: '', key: 'action', width: 50, render: (_: unknown, r: InvCode) => (
-                <Button size="small" danger icon={<DeleteOutlined />} onClick={async () => { try { await client.delete(`/invitations/${r.id}`); fetchInvites(); } catch { message.error('删除失败'); } }} />
+                <Button size="small" danger icon={<DeleteOutlined />} onClick={() => {
+                  Modal.confirm({
+                    title: '确认删除', content: `确定要删除邀请码 ${r.code} 吗？删除后不可恢复。`,
+                    okText: '删除', okButtonProps: { danger: true },
+                    onOk: async () => { try { await client.delete(`/invitations/${r.id}`); fetchInvites(); } catch { message.error('删除失败'); } },
+                  });
+                }} />
               )},
             ]}
             locale={{ emptyText: '暂无邀请码' }}

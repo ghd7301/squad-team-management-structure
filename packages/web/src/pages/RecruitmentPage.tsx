@@ -4,7 +4,6 @@ import { PlusOutlined, CheckOutlined, CloseOutlined, DeleteOutlined } from '@ant
 import { Specialization, SPECIALIZATION_LABELS } from '@st-squad/shared';
 import { useAuthStore } from '../stores/auth';
 import client from '../api/client';
-import dayjs from 'dayjs';
 
 const { Title } = Typography;
 
@@ -23,6 +22,7 @@ export default function RecruitmentPage() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [reviewOpen, setReviewOpen] = useState<{ id: string; action: string } | null>(null);
   const [notes, setNotes] = useState('');
+  const [reviewing, setReviewing] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteForm] = Form.useForm();
   const isManagement = useAuthStore((s) => s.isManagement);
@@ -36,19 +36,22 @@ export default function RecruitmentPage() {
   const fetchApps = () => {
     client.get('/recruitment', { params: { status: filterStatus === 'all' ? undefined : filterStatus } })
       .then((r) => setApps(r.data.data))
-      .catch(() => message.error('加载申请列表失败'));
+      .catch(() => { setApps([]); message.error('加载申请列表失败'); });
   };
   useEffect(() => { fetchApps(); }, [filterStatus]);
   useEffect(() => { if (isManagement()) fetchInvites(); }, []);
 
   const handleReview = async () => {
     if (!reviewOpen) return;
+    setReviewing(true);
     try {
       const res = await client.post(`/recruitment/${reviewOpen.id}/review`, { status: reviewOpen.action, notes });
       if (res.data.success) message.success('审核完成');
       else message.error(res.data.error);
-      setReviewOpen(null); setNotes(''); fetchApps();
+      setReviewOpen(null); setNotes('');
+      fetchApps();
     } catch { message.error('操作失败'); }
+    finally { setReviewing(false); }
   };
 
   return (
@@ -76,12 +79,12 @@ export default function RecruitmentPage() {
           ]} />
       </Card>
 
-      <Modal title="审核备注" open={!!reviewOpen} onOk={handleReview} onCancel={() => setReviewOpen(null)}>
+      <Modal title="审核备注" open={!!reviewOpen} onOk={handleReview} confirmLoading={reviewing} onCancel={() => setReviewOpen(null)}>
         <Input.TextArea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="审核备注（选填）" rows={3} />
       </Modal>
 
       <Modal title="生成邀请码" open={inviteOpen} onOk={() => inviteForm.submit()} onCancel={() => setInviteOpen(false)}>
-        <Form form={inviteForm} layout="vertical" onFinish={async (values: { maxUses: number; expiresAt?: dayjs.Dayjs }) => {
+        <Form form={inviteForm} layout="vertical" onFinish={async (values: { maxUses: number; expiresAt?: { toISOString: () => string } }) => {
           try {
             const payload: Record<string, unknown> = { maxUses: values.maxUses || 1 };
             if (values.expiresAt) payload.expiresAt = values.expiresAt.toISOString();

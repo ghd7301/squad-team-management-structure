@@ -26,7 +26,7 @@ export default function OrganizationPage() {
   const [dirForm] = Form.useForm();
   const isManagement = useAuthStore((s) => s.isManagement);
 
-  const fetchDirs = () => { client.get('/directions').then((r) => setDirections(r.data.data)).catch(() => {}); };
+  const fetchDirs = () => client.get('/directions').then((r) => setDirections(r.data.data)).catch(() => {});
 
   useEffect(() => {
     setLoading(true);
@@ -45,7 +45,13 @@ export default function OrganizationPage() {
   const handleCreateDir = async (values: { code: string; name: string; description?: string }) => {
     try {
       const res = await client.post('/directions', values);
-      if (res.data.success) { message.success('方向已创建'); setDirOpen(false); dirForm.resetFields(); fetchDirs(); }
+      if (res.data.success) {
+        // 先刷新列表，再提示成功，确保用户看到新方向
+        await fetchDirs();
+        message.success('方向已创建');
+        setDirOpen(false);
+        dirForm.resetFields();
+      }
       else message.error(res.data.error);
     } catch { message.error('创建失败'); }
   };
@@ -144,10 +150,19 @@ export default function OrganizationPage() {
 
       <Modal title="新建执行组方向" open={dirOpen} onOk={() => dirForm.submit()} onCancel={() => setDirOpen(false)}>
         <Form form={dirForm} layout="vertical" onFinish={handleCreateDir}>
-          <Form.Item name="code" label="方向代码" rules={[{ required: true }]} help="英文标识，如 exec_logistics">
+          <Form.Item name="code" label="方向代码"
+            rules={[
+              { required: true, message: '请输入方向代码' },
+              { pattern: /^[a-z][a-z0-9_]*$/, message: '小写字母开头，可含数字和下划线' },
+            ]}
+            help="英文标识，如 exec_logistics">
             <Input placeholder="如: exec_logistics" />
           </Form.Item>
-          <Form.Item name="name" label="方向名称" rules={[{ required: true }]}>
+          <Form.Item name="name" label="方向名称"
+            rules={[
+              { required: true, message: '请输入方向名称' },
+              { validator: (_, v) => v?.trim() ? Promise.resolve() : Promise.reject('名称不能为空') },
+            ]}>
             <Input placeholder="如: 后勤管理" />
           </Form.Item>
           <Form.Item name="description" label="说明"><Input.TextArea rows={2} /></Form.Item>

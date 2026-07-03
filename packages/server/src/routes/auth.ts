@@ -161,8 +161,8 @@ export async function authRoutes(app: FastifyInstance) {
 
   // POST /api/auth/register — 自助注册
   app.post('/auth/register', async (request: FastifyRequest, reply: FastifyReply) => {
-    const { username, password, gameId, steamId, inviteCode } = request.body as {
-      username: string; password: string; gameId: string; steamId: string; inviteCode: string;
+    const { username, password, gameId, steamId, inviteCode, source } = request.body as {
+      username: string; password: string; gameId: string; steamId: string; inviteCode: string; source?: string;
     };
 
     // 校验
@@ -188,8 +188,6 @@ export async function authRoutes(app: FastifyInstance) {
     // 黑名单检查（不拒绝，标记为黑名单状态）
     const banned = await prisma.blacklist.findUnique({ where: { steamId } });
     const appStatus = banned ? 'blacklisted' : 'pending';
-
-    const source = (request.body as Record<string, string>).source || '';
 
     // Steam64 已有成员 → 直接绑定（跳过用户名唯一检查）
     const passwordHash = await bcrypt.hash(password, 10);
@@ -293,6 +291,9 @@ export async function authRoutes(app: FastifyInstance) {
       },
     });
 
+    if (banned) {
+      return { success: true, message: '你的 Steam 账号已被列入黑名单，如有疑问请联系管理层', pending: true, blacklisted: true };
+    }
     return { success: true, message: '申请已提交，请等待管理层审核', pending: true };
   });
 

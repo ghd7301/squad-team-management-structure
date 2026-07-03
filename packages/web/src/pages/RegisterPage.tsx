@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [blacklisted, setBlacklisted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
@@ -49,12 +50,13 @@ export default function RegisterPage() {
         username,
         password,
         gameId,
-        steamId: steamId || undefined,
+        steamId,
         inviteCode,
-        ...(source ? { source } : {}),
+        source,
       });
       if (res.success) {
         if (res.pending || res.data?.pending) {
+          setBlacklisted(!!res.blacklisted);
           setSubmitted(true);
         } else if (res.data) {
           const { token, user } = res.data;
@@ -99,11 +101,18 @@ export default function RegisterPage() {
         {submitted ? (
           /* ── 提交成功状态 ── */
           <div className="text-center py-8">
-            <div className="text-5xl mb-4">📋</div>
-            <h2 className="text-xl font-semibold mb-2">申请已提交，等待审核</h2>
+            <div className="text-5xl mb-4">{blacklisted ? '🚫' : '📋'}</div>
+            <h2 className="text-xl font-semibold mb-2">
+              {blacklisted ? '账号已被限制' : '申请已提交，等待审核'}
+            </h2>
             <p className="text-muted-foreground text-sm mb-6">
-              预计 1-2 个工作日内完成审核，审核通过后即可登录。
-              <br />如有疑问请联系管理层。
+              {blacklisted
+                ? '你的 Steam 账号已被列入黑名单，如有疑问请联系管理层。'
+                : (<>
+                    预计 1-2 个工作日内完成审核，审核通过后即可登录。
+                    <br />如有疑问请联系管理层。
+                  </>)
+              }
             </p>
             <Link to="/login">
               <Button>返回登录页</Button>

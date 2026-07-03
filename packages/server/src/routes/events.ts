@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { prisma } from '../lib/prisma.js';
-import { clearMgmtCountsCache } from '../lib/counts-cache.js';
+import { clearAllCountsCache } from '../lib/counts-cache.js';
 
 export async function eventRoutes(app: FastifyInstance) {
   // GET /api/events — 列表
@@ -68,7 +68,7 @@ export async function eventRoutes(app: FastifyInstance) {
       matchId = match.id;
     }
 
-    clearMgmtCountsCache();
+    clearAllCountsCache();
 
     const event = await prisma.event.create({
       data: {
@@ -182,7 +182,7 @@ export async function eventRoutes(app: FastifyInstance) {
       });
     }
 
-    clearMgmtCountsCache();
+    clearAllCountsCache();
     return { success: true, data: reg };
   });
 
@@ -198,7 +198,7 @@ export async function eventRoutes(app: FastifyInstance) {
       where: { eventId_memberId: { eventId, memberId } },
       data: { status: 'cancelled' },
     });
-    clearMgmtCountsCache();
+    clearAllCountsCache();
     return { success: true, message: '已取消报名' };
   });
 

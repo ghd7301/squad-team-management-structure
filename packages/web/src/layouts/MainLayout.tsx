@@ -60,6 +60,21 @@ export default function MainLayout() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dataReady = useRef(false); // API 首次返回后才允许消除红点
 
+  // 跨会话修正：API 计数低于已消除值时重置，防止换浏览器/清 localStorage 后红点消失
+  useEffect(() => {
+    if (!dataReady.current) return;
+    const upd = { ...dismissed };
+    if ((upd.recruit || 0) > pendingRecruit) upd.recruit = pendingRecruit;
+    if ((upd.complaints || 0) > pendingComplaints) upd.complaints = pendingComplaints;
+    if ((upd.events || 0) > newEvents) upd.events = newEvents;
+    if ((upd.training || 0) > newTraining) upd.training = newTraining;
+    if ((upd.announce || 0) > unreadCount) upd.announce = unreadCount;
+    if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
+      setDismissed(upd);
+      localStorage.setItem('st_dismissed', JSON.stringify(upd));
+    }
+  }, [pendingRecruit, pendingComplaints, newEvents, newTraining, unreadCount]);
+
   // 实际显示 = API计数 - 已消除计数（已消除钳制到 ≤ apiCount，防止跨会话吞红点）
   const showRecruit = Math.max(0, pendingRecruit - Math.min((dismissed.recruit || 0), pendingRecruit));
   const showComplaints = Math.max(0, pendingComplaints - Math.min((dismissed.complaints || 0), pendingComplaints));
@@ -272,14 +287,6 @@ export default function MainLayout() {
             <Popover
               trigger="click"
               placement="bottomRight"
-              onOpenChange={(open) => {
-                if (open) {
-                  client.post('/notifications/read-all').catch(() => {});
-                  const upd = { ...dismissed, announce: unreadCount };
-                  setDismissed(upd);
-                  localStorage.setItem('st_dismissed', JSON.stringify(upd));
-                }
-              }}
               content={
                 <div style={{ minWidth: 180 }}>
                   {totalPending === 0 ? (

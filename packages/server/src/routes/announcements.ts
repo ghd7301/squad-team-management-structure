@@ -82,7 +82,13 @@ export async function announcementRoutes(app: FastifyInstance) {
         where: { startTime: { gte: now }, registrations: { none: { memberId } } },
       }),
       prisma.trainingSubject.count({
-        where: { registrations: { none: { memberId } } },
+        where: {
+          OR: [
+            { scheduleTime: null },          // 无时间限制的常设科目
+            { scheduleTime: { gte: now } },  // 未过期的定时科目
+          ],
+          registrations: { none: { memberId } },
+        },
       }),
     ]);
 

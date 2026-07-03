@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { prisma } from '../lib/prisma.js';
-import { clearMgmtCountsCache, clearCountsCache } from '../lib/counts-cache.js';
+import { clearAllCountsCache, clearCountsCache } from '../lib/counts-cache.js';
 
 const memberSelect = { select: { id: true, gameId: true, qqNickname: true, rank: true } };
 
@@ -37,7 +37,7 @@ export async function hrRoutes(app: FastifyInstance) {
     if (!request.user?.memberId) return { success: false, error: '请先登录' };
     const body = request.body as Record<string, string>;
     const c = await prisma.complaint.create({ data: { reporterId: request.user.memberId, targetId: body.targetId || null, description: body.description } });
-    clearMgmtCountsCache();
+    clearAllCountsCache();
     return { success: true, data: c };
   });
 
@@ -62,7 +62,7 @@ export async function hrRoutes(app: FastifyInstance) {
         },
       }).catch(() => {});
     }
-    clearMgmtCountsCache();
+    clearAllCountsCache();
     clearCountsCache(c.reporterId);
     return { success: true, data: c };
   });

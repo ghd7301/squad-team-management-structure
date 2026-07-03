@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { prisma } from '../lib/prisma.js';
-import { clearMgmtCountsCache } from '../lib/counts-cache.js';
+import { clearAllCountsCache } from '../lib/counts-cache.js';
 
 export async function recruitmentRoutes(app: FastifyInstance) {
   // 公开：提交入队申请（无需登录）
@@ -79,7 +79,7 @@ export async function recruitmentRoutes(app: FastifyInstance) {
       }
     }
 
-    clearMgmtCountsCache();
+    clearAllCountsCache();
     return { success: true, data: app };
   });
 }

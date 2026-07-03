@@ -21,8 +21,8 @@ export function clearCountsCache(memberId: string): void {
   delete cache[memberId];
 }
 
-/** 清除所有管理员的缓存（招新/投诉变化时调用） */
-export function clearMgmtCountsCache(): void {
+/** 清除所有用户的概览计数缓存（活动/投诉/招新变化时调用） */
+export function clearAllCountsCache(): void {
   for (const key of Object.keys(cache)) {
     delete cache[key];
   }

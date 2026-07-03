@@ -243,9 +243,10 @@ export async function memberRoutes(app: FastifyInstance) {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const eventsThisMonth = await prisma.event.count({ where: { startTime: { gte: monthStart } } });
 
-    // 管理层（有 captain/vice_captain 角色）和执行组（有 execDirections）
+    // 管理层（有 captain/vice_captain 角色，仅统计现役）
+    const activeIds = new Set(active.map((m) => m.id));
     const mgmtCount = (await prisma.roleAssignment.findMany({
-      where: { role: { code: { in: ['captain', 'vice_captain'] } } },
+      where: { role: { code: { in: ['captain', 'vice_captain'] } }, memberId: { in: [...activeIds] } },
       select: { memberId: true },
       distinct: ['memberId'],
     })).length;
@@ -254,7 +255,11 @@ export async function memberRoutes(app: FastifyInstance) {
       return dirs.length > 0;
     }).length;
 
-    return { success: true, data: { total: active.length, byRank, newThisMonth, activityRate, eventsThisMonth, mgmtCount, execCount } };
+    // 比赛统计
+    const totalMatches = await prisma.match.count();
+    const winCount = await prisma.match.count({ where: { result: 'win' } });
+
+    return { success: true, data: { total: active.length, byRank, newThisMonth, activityRate, eventsThisMonth, mgmtCount, execCount, totalMatches, winCount } };
   });
 
   // ── 详情 ──

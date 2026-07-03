@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, Col, Row, Statistic, Typography, Space } from 'antd';
+import { Card, Col, Row, Typography, Space } from 'antd';
 import {
   TeamOutlined, UserAddOutlined, CalendarOutlined, RiseOutlined,
   ThunderboltOutlined, TrophyOutlined, CrownOutlined,
@@ -7,7 +7,6 @@ import {
 import { MemberRank, RANK_LABELS, RANK_COLORS } from '@st-squad/shared';
 import { useNavigate } from 'react-router-dom';
 import client from '../api/client';
-import StatusBadge, { RANK_STATUS } from '@/components/ui/status-badge';
 
 const { Title, Text } = Typography;
 
@@ -15,12 +14,16 @@ const RANK_ORDER = [MemberRank.ELITE, MemberRank.MEMBER, MemberRank.RESERVE, Mem
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [stats, setStats] = useState<{ total: number; byRank: Record<string, number>; newThisMonth: number; activityRate: number; eventsThisMonth: number; mgmtCount: number; execCount: number } | null>(null);
+  const [stats, setStats] = useState<{ total: number; byRank: Record<string, number>; newThisMonth: number; activityRate: number; eventsThisMonth: number; mgmtCount: number; execCount: number; totalMatches: number; winCount: number } | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    client.get('/members/stats').then((res) => setStats(res.data.data));
+    client.get('/members/stats')
+      .then((res) => { if (res.data.success) setStats(res.data.data); else setError(true); })
+      .catch(() => setError(true));
   }, []);
 
+  if (error) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>数据加载失败，请刷新重试</div>;
   if (!stats) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>加载中...</div>;
 
   const pyramidData = RANK_ORDER.map((rank) => ({
@@ -63,7 +66,7 @@ export default function DashboardPage() {
           { title: '本月新增', value: stats.newThisMonth, suffix: '人', icon: <UserAddOutlined />, color: '#2d7a4f', bg: '#e8f5e9', onClick: () => navigate('/members') },
           { title: '本月活动', value: stats.eventsThisMonth, suffix: '场', icon: <CalendarOutlined />, color: '#c44d34', bg: '#fbe9e7', onClick: () => navigate('/events') },
           { title: '近30天活跃率', value: stats.activityRate, suffix: '%', icon: <RiseOutlined />, color: '#2c5f8a', bg: '#e3f2fd' },
-          { title: '赛事竞技', value: '—', suffix: '', icon: <TrophyOutlined />, color: '#7b3f8c', bg: '#f3e5f5', onClick: () => navigate('/competitive') },
+          { title: '赛事竞技', value: stats.totalMatches, suffix: `胜${stats.winCount}`, icon: <TrophyOutlined />, color: '#7b3f8c', bg: '#f3e5f5', onClick: () => navigate('/competitive') },
         ].map((item, i) => (
           <Col xs={24} sm={12} lg={6} key={i}>
             <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" hoverable={!!item.onClick} onClick={item.onClick}
@@ -122,13 +125,6 @@ export default function DashboardPage() {
               </div>
             </div>
           ))}
-        </div>
-        <div style={{ textAlign: 'center', marginTop: 12 }}>
-          <Space wrap>
-            {pyramidData.map((item) => (
-              <StatusBadge key={item.rank} status={RANK_STATUS[item.rank]}>{item.label} {item.count}</StatusBadge>
-            ))}
-          </Space>
         </div>
       </Card>
     </div>

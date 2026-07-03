@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, Typography, Form, Input, Button, Divider, message, Space, Tabs, Table, Tag } from 'antd';
 import { SaveOutlined, LockOutlined, TeamOutlined, AuditOutlined } from '@ant-design/icons';
 import { useAuthStore } from '../stores/auth';
+import { useNavigate } from 'react-router-dom';
 import client from '../api/client';
 
 const { Title, Text } = Typography;
@@ -13,26 +14,35 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 export default function SettingsPage() {
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [logs, setLogs] = useState<Array<Record<string, unknown>>>([]);
   const [logTotal, setLogTotal] = useState(0);
   const [logPage, setLogPage] = useState(1);
   const [logPageSize, setLogPageSize] = useState(20);
 
+  const [logLoaded, setLogLoaded] = useState(false);
+  const [logLoading, setLogLoading] = useState(false);
+
   const fetchLogs = (page: number, pageSize?: number) => {
     const ps = pageSize || logPageSize;
+    setLogLoading(true);
     client.get('/audit-logs', { params: { page, pageSize: ps } }).then((r) => {
       setLogs(r.data.data); setLogTotal(r.data.total); setLogPage(page); setLogPageSize(ps);
-    });
+      setLogLoaded(true);
+    }).catch(() => message.error('加载操作日志失败')).finally(() => setLogLoading(false));
   };
-  useEffect(() => { fetchLogs(1); }, []);
 
   const handleChangePwd = async (values: { oldPassword: string; newPassword: string }) => {
     setSaving(true);
     try {
       const res = await client.post('/auth/change-password', values);
-      if (res.data.success) message.success('密码已修改');
+      if (res.data.success) {
+        message.success('密码已修改，请重新登录');
+        logout();
+        navigate('/login', { replace: true });
+      }
       else message.error(res.data.error);
     } catch { message.error('操作失败'); }
     setSaving(false);
@@ -42,7 +52,7 @@ export default function SettingsPage() {
     <div>
       <Title level={4} style={{ marginBottom: 24 }}>系统设置</Title>
 
-      <Tabs defaultActiveKey="info" items={[
+      <Tabs defaultActiveKey="info" onChange={(key) => { if (key === 'audit' && !logLoaded) fetchLogs(1); }} items={[
         {
           key: 'info', label: <span><TeamOutlined /> 战队信息</span>,
           children: (
@@ -71,8 +81,12 @@ export default function SettingsPage() {
                 <Form.Item name="oldPassword" rules={[{ required: true, message: '请输入当前密码' }]}>
                   <Input.Password placeholder="当前密码" />
                 </Form.Item>
-                <Form.Item name="newPassword" rules={[{ required: true, message: '请输入新密码' }, { min: 6, message: '至少6位' }]}>
-                  <Input.Password placeholder="新密码（至少6位）" />
+                <Form.Item name="newPassword" rules={[
+                  { required: true, message: '请输入新密码' },
+                  { min: 8, message: '至少8位' },
+                  { pattern: /^(?=.*[a-zA-Z])(?=.*[0-9])/, message: '需包含字母和数字' },
+                ]}>
+                  <Input.Password placeholder="新密码（至少8位，含字母+数字）" />
                 </Form.Item>
                 <Form.Item>
                   <Button type="primary" icon={<SaveOutlined />} htmlType="submit" loading={saving}>修改</Button>

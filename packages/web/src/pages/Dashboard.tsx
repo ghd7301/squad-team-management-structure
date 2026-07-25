@@ -63,10 +63,10 @@ export default function DashboardPage() {
       {/* 统计卡片 */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         {[
-          { title: '本月新增', value: stats.newThisMonth, suffix: '人', icon: <UserAddOutlined />, color: '#2d7a4f', bg: '#e8f5e9', onClick: () => navigate('/members') },
-          { title: '本月活动', value: stats.eventsThisMonth, suffix: '场', icon: <CalendarOutlined />, color: '#c44d34', bg: '#fbe9e7', onClick: () => navigate('/events') },
-          { title: '近30天活跃率', value: stats.activityRate, suffix: '%', icon: <RiseOutlined />, color: '#2c5f8a', bg: '#e3f2fd' },
-          { title: '近期赛事', value: stats.recentMatches, suffix: '场', icon: <TrophyOutlined />, color: '#7b3f8c', bg: '#f3e5f5', onClick: () => navigate('/competitive') },
+          { title: '本月新增', value: stats.newThisMonth, suffix: '人', icon: <UserAddOutlined />, color: '#52c41a', bg: 'rgba(82,196,26,0.15)', onClick: () => navigate('/members') },
+          { title: '本月活动', value: stats.eventsThisMonth, suffix: '场', icon: <CalendarOutlined />, color: '#ff7a45', bg: 'rgba(255,122,69,0.15)', onClick: () => navigate('/events') },
+          { title: '近30天活跃率', value: stats.activityRate, suffix: '%', icon: <RiseOutlined />, color: '#40a9ff', bg: 'rgba(64,169,255,0.15)' },
+          { title: '近期赛事', value: stats.recentMatches, suffix: '场', icon: <TrophyOutlined />, color: '#b37feb', bg: 'rgba(179,127,235,0.15)', onClick: () => navigate('/competitive') },
         ].map((item, i) => (
           <Col xs={24} sm={12} lg={6} key={i}>
             <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" hoverable={!!item.onClick} onClick={item.onClick}

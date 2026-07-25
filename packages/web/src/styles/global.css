@@ -97,9 +97,83 @@ input[type="password"]::-ms-clear {
   display: none;
 }
 
-/* 分页器 */
+/* ═══ 分页器 ═══ */
 .ant-pagination {
   margin-top: 16px;
+}
+.ant-pagination .ant-pagination-item {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+}
+.ant-pagination .ant-pagination-item a {
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-pagination .ant-pagination-item-active {
+  background: rgba(58,188,189,0.25) !important;
+  border-color: #3abcbd !important;
+}
+.ant-pagination .ant-pagination-item-active a {
+  color: #3abcbd !important;
+}
+.ant-pagination .ant-pagination-prev button,
+.ant-pagination .ant-pagination-next button {
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-pagination .ant-pagination-prev .ant-pagination-item-link,
+.ant-pagination .ant-pagination-next .ant-pagination-item-link {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-pagination .ant-pagination-disabled .ant-pagination-item-link {
+  color: rgba(255,255,255,0.3) !important;
+  border-color: rgba(255,255,255,0.08) !important;
+}
+.ant-pagination .ant-pagination-total-text {
+  color: rgba(255,255,255,0.75) !important;
+}
+.ant-pagination .ant-pagination-options {
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-pagination .ant-select-selector {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-pagination .ant-select-arrow {
+  color: rgba(255,255,255,0.65) !important;
+}
+/* 分页跳转输入框 */
+.ant-pagination-options-quick-jumper input {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+/* ═══ 选择器下拉（Select Dropdown）黑底色 ═══ */
+.ant-select-dropdown {
+  background: rgba(20,20,20,0.95) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.ant-select-item-option {
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: rgba(255,255,255,0.08) !important;
+}
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: rgba(58,188,189,0.2) !important;
+  color: #3abcbd !important;
+}
+/* ═══ Text type='secondary' 改白 ═══ */
+.ant-typography.ant-typography-secondary {
+  color: rgba(255,255,255,0.65) !important;
+}
+/* ═══ Input placeholder ═══ */
+input::placeholder,
+textarea::placeholder,
+.ant-select-selection-placeholder {
+  color: rgba(255,255,255,0.35) !important;
 }
 
 /* ═══ Descriptions 描述列表（基本信息） ═══ */
@@ -275,6 +349,15 @@ input[type="password"]::-ms-clear {
   color: #ffffff !important;
 }
 
+/* 4. Tailwind 边框 → 暗色 */
+#root .border-gray-100,
+#root .border-gray-200 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+#root .shadow-sm {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+}
+
 /* 5 & 6. 统计组件标题与内容纯白不透明 */
 .ant-statistic .ant-statistic-title,
 .ant-statistic .ant-statistic-content {
@@ -295,5 +378,101 @@ input[type="password"]::-ms-clear {
 .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-title,
 .ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-submenu-title {
   color: #ffffff !important;
+}
+
+/* ═══ 日期选择器面板暗色 ═══ */
+.ant-picker-panel-container,
+.ant-picker-dropdown .ant-picker-panel-container {
+  background: rgba(20,20,20,0.95) !important;
+  backdrop-filter: blur(16px);
+}
+.ant-picker-header,
+.ant-picker-body,
+.ant-picker-content th {
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-picker-cell {
+  color: rgba(255,255,255,0.6) !important;
+}
+.ant-picker-cell-in-view {
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-picker-cell-selected .ant-picker-cell-inner {
+  background: #3abcbd !important;
+}
+.ant-picker-cell-today .ant-picker-cell-inner::before {
+  border-color: #3abcbd !important;
+}
+/* ═══ 消息提示暗色 ═══ */
+.ant-message .ant-message-notice-content {
+  background: rgba(20,20,20,0.92) !important;
+  color: rgba(255,255,255,0.92) !important;
+}
+/* ═══ Form 表单标签暗色 ═══ */
+.ant-form-item-label > label {
+  color: rgba(255,255,255,0.85) !important;
+}
+/* ═══ Tabs 内容区暗色（已处理卡片，补 tab content） ═══ */
+.ant-tabs-content-holder {
+  color: rgba(255,255,255,0.85);
+}
+
+/* ═══ 列表 meta 白色 ═══ */
+.ant-list-item-meta-title {
+  color: rgba(255,255,255,0.92) !important;
+}
+.ant-list-item-meta-description {
+  color: rgba(255,255,255,0.65) !important;
+}
+
+/* ═══ Input/TextArea 暗色 ═══ */
+.ant-input,
+.ant-input-affix-wrapper,
+input.ant-input,
+textarea.ant-input {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-input::placeholder,
+.ant-input-affix-wrapper input::placeholder {
+  color: rgba(255,255,255,0.35) !important;
+}
+.ant-input-affix-wrapper .ant-input-prefix,
+.ant-input-affix-wrapper .ant-input-suffix {
+  color: rgba(255,255,255,0.45) !important;
+}
+
+/* ═══ Select 暗色 ═══ */
+.ant-select .ant-select-selector {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-select .ant-select-arrow {
+  color: rgba(255,255,255,0.5) !important;
+}
+
+/* ═══ Tag 暗色适配 ═══ */
+.ant-tag {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.85);
+}
+
+/* ═══ TimeLine 暗色 ═══ */
+.ant-timeline .ant-timeline-item-content {
+  color: rgba(255,255,255,0.85);
+}
+
+/* ═══ Button 默认暗色 ═══ */
+.ant-btn-default {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+.ant-btn-default:hover {
+  color: #3abcbd !important;
+  border-color: #3abcbd !important;
 }
 

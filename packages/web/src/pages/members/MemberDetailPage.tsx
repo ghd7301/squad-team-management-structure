@@ -342,14 +342,14 @@ export default function MemberDetailPage() {
           <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" title="晋升路线">
             <Timeline items={timeline.map((e) => ({
               color: e.type === 'rank' ? 'blue' : e.type === 'tag' ? 'green' : 'orange',
-              children: <div><strong>{e.label}</strong><span style={{ color: '#999', marginLeft: 8, fontSize: 12 }}>{e.date}</span>{e.detail && <div style={{ color: '#666', fontSize: 12 }}>{e.detail}</div>}</div>,
+              children: <div><strong>{e.label}</strong><span style={{ color: 'rgba(255,255,255,0.5)', marginLeft: 8, fontSize: 12 }}>{e.date}</span>{e.detail && <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>{e.detail}</div>}</div>,
             }))} />
           </Card>
         )}
 
         <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" title="队标记录">
           {tagRecords.length > 0 ? (
-            <Timeline items={tagRecords.map((t) => ({ children: <span>获得 <code style={{  }}>{t.fullTag}</code> <span style={{ color: '#999', marginLeft: 8 }}>{t.assignedAt}</span></span> }))} />
+            <Timeline items={tagRecords.map((t) => ({ children: <span>获得 <code style={{  }}>{t.fullTag}</code> <span style={{ color: 'rgba(255,255,255,0.5)', marginLeft: 8 }}>{t.assignedAt}</span></span> }))} />
           ) : <div style={{ color: '#999', padding: '20px 0' }}>暂无队标记录</div>}
         </Card>
 
@@ -368,7 +368,7 @@ export default function MemberDetailPage() {
           <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" title="晋升记录">
             <Timeline items={rankHistories.map((h) => ({
               color: 'blue',
-              children: <span>{RANK_LABELS[h.fromRank]} → {RANK_LABELS[h.toRank]} <span style={{ color: '#999', marginLeft: 8 }}>{h.createdAt}</span><br /><span style={{ fontSize: 12, color: '#666' }}>{h.reason}</span></span>,
+              children: <span>{RANK_LABELS[h.fromRank]} → {RANK_LABELS[h.toRank]} <span style={{ color: 'rgba(255,255,255,0.5)', marginLeft: 8 }}>{h.createdAt}</span><br /><span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>{h.reason}</span></span>,
             }))} />
           </Card>
         )}

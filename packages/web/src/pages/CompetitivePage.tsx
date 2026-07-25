@@ -189,7 +189,7 @@ export default function CompetitivePage() {
             <p><strong>回放视频：</strong>{detailOpen.vodUrl ? <a href={detailOpen.vodUrl} target="_blank">{detailOpen.vodUrl}</a> : '-'}</p>
             <p><strong>第一视角：</strong>{detailOpen.povUrl ? <a href={detailOpen.povUrl} target="_blank">{detailOpen.povUrl}</a> : '-'}</p>
             <p><strong>复盘笔记：</strong></p>
-            <pre style={{ whiteSpace: 'pre-wrap', background: '#f5f5f5', padding: 12, borderRadius: 6 }}>{detailOpen.reviewNotes || '暂无'}</pre>
+            <pre style={{ whiteSpace: 'pre-wrap', background: 'rgba(255,255,255,0.06)', padding: 12, borderRadius: 6, color: 'rgba(255,255,255,0.85)' }}>{detailOpen.reviewNotes || '暂无'}</pre>
 
             {canManageComp() && (
               <>

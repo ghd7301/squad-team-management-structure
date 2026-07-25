@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, Tabs, Table, Tag, Typography, Button, Modal, Form, Input, Select, InputNumber, Space, message } from 'antd';
-import { PlusOutlined, EditOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { MemberRank, RANK_LABELS } from '@st-squad/shared';
 import { useAuthStore } from '../stores/auth';
 import client from '../api/client';
@@ -87,7 +87,7 @@ function DonationTab() {
   const [totalAmount, setTotalAmount] = useState(0);
   const [form] = Form.useForm();
   const [memberOpts, setMemberOpts] = useState<Array<{ id: string; label: string }>>([]);
-  const canCreateDonation = useAuthStore((s) => {
+  const canManageDonation = useAuthStore((s) => {
     const roles = s.user?.roleCodes || [];
     if (roles.some((r) => ['captain', 'vice_captain'].includes(r))) return true;
     return (s.user?.execDirections || []).includes('exec_finance');
@@ -119,8 +119,24 @@ function DonationTab() {
     } catch { message.error('操作失败'); }
   };
 
+  const handleDelete = async (id: string, memberName: string, amount: number) => {
+    Modal.confirm({
+      title: '确认删除',
+      content: `确定要删除 ${memberName} 的捐款记录（¥${amount}）吗？删除后不可恢复。`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await client.delete(`/hr/donations/${id}`);
+          if (res.data.success) { message.success('已删除'); fetchDonations(page); }
+          else message.error(res.data.error);
+        } catch { message.error('删除失败'); }
+      },
+    });
+  };
+
   return (
-    <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" extra={<><span style={{ marginRight: 12, fontWeight: 600, color: '#52c41a' }}>合计: ¥{totalAmount}</span>{canCreateDonation && <Button icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>记录捐款</Button>}</>}>
+    <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200" extra={<><span style={{ marginRight: 12, fontWeight: 600, color: '#52c41a' }}>合计: ¥{totalAmount}</span>{canManageDonation && <Button icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>记录捐款</Button>}</>}>
       <Table dataSource={list} rowKey="id" size="small"
         pagination={{ current: page, pageSize, total, showSizeChanger: true, pageSizeOptions: ['10','20','50'], onChange: (p, ps) => fetchDonations(p, ps) }}
         columns={[
@@ -128,6 +144,9 @@ function DonationTab() {
           { title: '金额', dataIndex: 'amount', width: 100, render: (v: number) => <span style={{ color: '#52c41a', fontWeight: 600 }}>¥{v}</span> },
           { title: '备注', dataIndex: 'notes' },
           { title: '时间', dataIndex: 'createdAt', width: 100, render: (v: string) => v?.slice(0, 10) },
+          ...(canManageDonation ? [{ title: '操作', key: 'action', width: 60, render: (_: unknown, r: typeof list[0]) => (
+            <Button size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(r.id, r.memberName, r.amount)} />
+          )}] : []),
         ]} />
       <Modal title="记录捐款" open={open} onOk={() => form.submit()} onCancel={() => setOpen(false)}>
         <Form form={form} layout="vertical" onFinish={handleCreate}>

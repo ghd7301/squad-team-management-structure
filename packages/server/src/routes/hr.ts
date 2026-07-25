@@ -113,4 +113,14 @@ export async function hrRoutes(app: FastifyInstance) {
     return { success: true, data: d };
   });
 
+  app.delete('/hr/donations/:id', async (request: FastifyRequest) => {
+    const isFinanceExec = (request.user?.execDirections || []).includes('exec_finance');
+    if (!isCaptain(request.user?.roleCodes || []) && !isFinanceExec) return { success: false, error: '仅管理层或资金方向可操作' };
+    const { id } = request.params as { id: string };
+    const existing = await prisma.donation.findUnique({ where: { id } });
+    if (!existing) return { success: false, error: '记录不存在' };
+    await prisma.donation.delete({ where: { id } });
+    return { success: true };
+  });
+
 }

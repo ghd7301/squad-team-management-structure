@@ -28,4 +28,5 @@ export const env = {
   QQ_CONNECT_APP_KEY: process.env.QQ_CONNECT_APP_KEY || '',
   QQ_CONNECT_REDIRECT_URI: process.env.QQ_CONNECT_REDIRECT_URI || '',
   STEAM_API_KEY: process.env.STEAM_API_KEY || '',
+  API_KEY: process.env.API_KEY || '',
 };

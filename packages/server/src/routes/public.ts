@@ -55,6 +55,43 @@ async function fetchSteamAvatars(steamIds: string[]): Promise<Map<string, string
 }
 
 export async function publicRoutes(app: FastifyInstance) {
+  // GET /api/public/roster — 全战队名册（需 API key）
+  app.get('/public/roster', async (request) => {
+    const key = (request.query as Record<string, string>)?.key || '';
+    if (!env.API_KEY || key !== env.API_KEY) {
+      return { success: false, error: '无效的 API key' };
+    }
+    const members = await prisma.member.findMany({
+      where: { status: { notIn: ['retired', 'applying'] } },
+      orderBy: { joinDate: 'desc' },
+      select: {
+        id: true,
+        gameId: true,
+        qqNickname: true,
+        joinDate: true,
+        rank: true,
+        specializations: true,
+        execDirections: true,
+        roleAssignments: {
+          include: { role: { select: { code: true, name: true } } },
+        },
+      },
+    });
+    return {
+      success: true,
+      data: members.map((m) => ({
+        id: m.id,
+        gameId: m.gameId,
+        nickname: m.qqNickname,
+        joinDate: m.joinDate,
+        rank: m.rank,
+        specializations: safeJsonParse(m.specializations),
+        execDirections: safeJsonParse(m.execDirections),
+        roles: m.roleAssignments.map((ra) => ({ code: ra.role.code, name: ra.role.name })),
+      })),
+    };
+  });
+
   app.get('/public/members', async () => {
     const members = await prisma.member.findMany({
       where: { status: { notIn: ['retired', 'applying'] } },

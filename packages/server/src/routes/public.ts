@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma.js';
 import { env } from '../config.js';
+import { RANK_LABELS, SPECIALIZATION_LABELS } from '@st-squad/shared';
 
 function safeJsonParse(s: string | null): string[] {
   try {
@@ -77,6 +78,8 @@ export async function publicRoutes(app: FastifyInstance) {
         },
       },
     });
+    const directions = await prisma.execDirection.findMany({ select: { code: true, name: true } });
+    const dirMap = Object.fromEntries(directions.map((d) => [d.code, d.name]));
     return {
       success: true,
       data: members.map((m) => ({
@@ -85,8 +88,11 @@ export async function publicRoutes(app: FastifyInstance) {
         nickname: m.qqNickname,
         joinDate: m.joinDate,
         rank: m.rank,
+        rankLabel: RANK_LABELS[m.rank as keyof typeof RANK_LABELS] || m.rank,
         specializations: safeJsonParse(m.specializations),
+        specializationLabels: safeJsonParse(m.specializations).map((s: string) => SPECIALIZATION_LABELS[s as keyof typeof SPECIALIZATION_LABELS] || s),
         execDirections: safeJsonParse(m.execDirections),
+        execDirectionLabels: safeJsonParse(m.execDirections).map((d: string) => dirMap[d] || d),
         roles: m.roleAssignments.map((ra) => ({ code: ra.role.code, name: ra.role.name })),
       })),
     };

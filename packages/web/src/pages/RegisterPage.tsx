@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { message } from 'antd';
 import { Sparkles } from 'lucide-react';
 import { useAuthStore } from '../stores/auth';
-import client from '../api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,7 +15,6 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
 
-  /* ── 表单字段 ── */
   const [inviteCode, setInviteCode] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -24,7 +22,6 @@ export default function RegisterPage() {
   const [steamId, setSteamId] = useState('');
   const [source, setSource] = useState('');
 
-  /* ── 客户端校验 ── */
   const validate = (): boolean => {
     const e: Record<string, string> = {};
     if (!inviteCode) e.inviteCode = '请输入邀请码';
@@ -40,37 +37,32 @@ export default function RegisterPage() {
     return Object.keys(e).length === 0;
   };
 
-  /* ── 提交 ── */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
     setLoading(true);
     try {
-      const { data: res } = await client.post('/auth/register', {
-        username,
-        password,
-        gameId,
-        steamId,
-        inviteCode,
-        source,
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, gameId, steamId, inviteCode, source }),
       });
-      if (res.success) {
-        if (res.pending || res.data?.pending) {
-          setBlacklisted(!!res.blacklisted);
+      const data = await res.json();
+      if (data.success) {
+        if (data.pending) {
+          setBlacklisted(!!data.blacklisted);
           setSubmitted(true);
-        } else if (res.data) {
-          const { token, user } = res.data;
+        } else if (data.data) {
+          const { token, user } = data.data;
           setAuth(token, user);
           message.success('绑定成功！欢迎回来');
           navigate('/', { replace: true });
         }
       } else {
-        message.error(res.error || '注册失败');
+        message.error(data.error || '注册失败');
       }
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || '注册失败，请重试';
-      message.error(msg);
-      setSubmitted(false);
+    } catch {
+      message.error('注册失败，请重试');
     } finally {
       setLoading(false);
     }
@@ -99,7 +91,6 @@ export default function RegisterPage() {
         </div>
 
         {submitted ? (
-          /* ── 提交成功状态 ── */
           <div className="text-center py-8">
             <div className="text-5xl mb-4">{blacklisted ? '🚫' : '📋'}</div>
             <h2 className="text-xl font-semibold mb-2">
@@ -120,16 +111,13 @@ export default function RegisterPage() {
           </div>
         ) : (
           <>
-            {/* ── 注册表单 ── */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="inviteCode" className="text-sm font-medium">邀请码</Label>
                 <Input
                   id="inviteCode"
-                  type="text"
                   placeholder="邀请码（向管理员获取）"
                   value={inviteCode}
-                  autoComplete="off"
                   onChange={(e) => { setInviteCode(e.target.value); setErrors((prev) => ({ ...prev, inviteCode: '' })); }}
                   className={`h-12 bg-background border-border/60 focus:border-primary ${errors.inviteCode ? 'border-red-500' : ''}`}
                 />
@@ -140,10 +128,8 @@ export default function RegisterPage() {
                 <Label htmlFor="reg-username" className="text-sm font-medium">用户名</Label>
                 <Input
                   id="reg-username"
-                  type="text"
                   placeholder="用户名（英文+数字）"
                   value={username}
-                  autoComplete="off"
                   onChange={(e) => { setUsername(e.target.value); setErrors((prev) => ({ ...prev, username: '' })); }}
                   className={`h-12 bg-background border-border/60 focus:border-primary ${errors.username ? 'border-red-500' : ''}`}
                 />
@@ -155,6 +141,7 @@ export default function RegisterPage() {
                 <Input
                   id="reg-password"
                   type="password"
+                  autoComplete="new-password"
                   placeholder="密码（至少8位，含字母+数字）"
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setErrors((prev) => ({ ...prev, password: '' })); }}
@@ -167,7 +154,6 @@ export default function RegisterPage() {
                 <Label htmlFor="reg-gameId" className="text-sm font-medium">Squad 游戏ID</Label>
                 <Input
                   id="reg-gameId"
-                  type="text"
                   placeholder="Squad 游戏ID"
                   value={gameId}
                   onChange={(e) => { setGameId(e.target.value); setErrors((prev) => ({ ...prev, gameId: '' })); }}
@@ -180,7 +166,6 @@ export default function RegisterPage() {
                 <Label htmlFor="reg-steamId" className="text-sm font-medium">Steam 64位ID</Label>
                 <Input
                   id="reg-steamId"
-                  type="text"
                   placeholder="Steam 64位ID（17位数字）"
                   value={steamId}
                   onChange={(e) => { setSteamId(e.target.value); setErrors((prev) => ({ ...prev, steamId: '' })); }}
@@ -193,7 +178,6 @@ export default function RegisterPage() {
                 <Label htmlFor="reg-source" className="text-sm font-medium">来源（选填）</Label>
                 <Input
                   id="reg-source"
-                  type="text"
                   placeholder="从哪里知道的ST战队"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
@@ -206,7 +190,6 @@ export default function RegisterPage() {
               </Button>
             </form>
 
-            {/* 返回登录链接 */}
             <div className="text-center text-sm text-muted-foreground mt-8">
               已有账号？{' '}
               <Link to="/login" className="text-foreground font-medium hover:underline">返回登录</Link>

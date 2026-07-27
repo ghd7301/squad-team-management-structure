@@ -26,8 +26,7 @@ export default function RecruitmentPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteForm] = Form.useForm();
   const isManagement = useAuthStore((s) => s.isManagement);
-
-  const canReview = isManagement() || (useAuthStore.getState().user?.execDirections || []).includes('exec_recruit');
+  const canReview = isManagement() || (useAuthStore((s) => s.user?.execDirections || []).includes('exec_recruit'));
 
   const fetchInvites = () => {
     client.get('/invitations').then((r) => { if (r.data.success) setInvites(r.data.data); }).catch(() => {});
@@ -46,12 +45,10 @@ export default function RecruitmentPage() {
     setReviewing(true);
     try {
       const res = await client.post(`/recruitment/${reviewOpen.id}/review`, { status: reviewOpen.action, notes });
-      if (res.data.success) message.success('审核完成');
+      if (res.data.success) { message.success('审核完成'); fetchApps(); }
       else message.error(res.data.error);
-      setReviewOpen(null); setNotes('');
-      fetchApps();
     } catch { message.error('操作失败'); }
-    finally { setReviewing(false); }
+    finally { setReviewOpen(null); setNotes(''); setReviewing(false); }
   };
 
   return (
@@ -117,7 +114,13 @@ export default function RecruitmentPage() {
                   Modal.confirm({
                     title: '确认删除', content: `确定要删除邀请码 ${r.code} 吗？删除后不可恢复。`,
                     okText: '删除', okButtonProps: { danger: true },
-                    onOk: async () => { try { await client.delete(`/invitations/${r.id}`); fetchInvites(); } catch { message.error('删除失败'); } },
+                    onOk: async () => {
+                      try {
+                        const res = await client.delete(`/invitations/${r.id}`);
+                        if (res.data.success) { message.success('已删除'); fetchInvites(); }
+                        else message.error(res.data.error);
+                      } catch { message.error('删除失败'); }
+                    },
                   });
                 }} />
               )},

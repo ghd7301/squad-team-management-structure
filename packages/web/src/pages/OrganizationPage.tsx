@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Space, Typography, Table, Button, Modal, Form, Input, message } from 'antd';
-import { TeamOutlined, CrownOutlined, PlusOutlined } from '@ant-design/icons';
+import { TeamOutlined, CrownOutlined, PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { MemberRank, RANK_LABELS, Specialization, SPECIALIZATION_LABELS, RANK_COLORS } from '@st-squad/shared';
 import { useAuthStore } from '../stores/auth';
 import client from '../api/client';
@@ -24,6 +24,8 @@ export default function OrganizationPage() {
   const [error, setError] = useState(false);
   const [dirOpen, setDirOpen] = useState(false);
   const [dirForm] = Form.useForm();
+  const [editingDir, setEditingDir] = useState<Direction | null>(null);
+  const [editForm] = Form.useForm();
   const isManagement = useAuthStore((s) => s.isManagement);
 
   const fetchDirs = () => client.get('/directions').then((r) => setDirections(r.data.data)).catch(() => {});
@@ -56,14 +58,46 @@ export default function OrganizationPage() {
     } catch { message.error('创建失败'); }
   };
 
-  if (error) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>数据加载失败，请刷新重试</div>;
-  if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>加载中...</div>;
+  const handleEditDir = async (values: { name: string; description?: string }) => {
+    if (!editingDir) return;
+    try {
+      const res = await client.put(`/directions/${editingDir.id}`, values);
+      if (res.data.success) { await fetchDirs(); message.success('方向已更新'); setEditingDir(null); }
+      else message.error(res.data.error);
+    } catch { message.error('更新失败'); }
+  };
 
-  const byRank: Record<string, Member[]> = {};
-  members.forEach((m) => { if (!byRank[m.rank]) byRank[m.rank] = []; byRank[m.rank].push(m); });
+  const handleDeleteDir = (dir: Direction) => {
+    const count = (membersByDir[dir.code] || []).length;
+    Modal.confirm({
+      title: '确认删除',
+      content: count > 0 ? `「${dir.name}」下还有 ${count} 名成员，删除后成员的该方向将被清空。确认删除？` : `确定要删除「${dir.name}」吗？`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const res = await client.delete(`/directions/${dir.id}`);
+          if (res.data.success) { await fetchDirs(); message.success('方向已删除'); }
+          else message.error(res.data.error);
+        } catch { message.error('删除失败'); }
+      },
+    });
+  };
 
-  const membersByDir: Record<string, Member[]> = {};
-  members.forEach((m) => { m.execDirections.forEach((code) => { if (!membersByDir[code]) membersByDir[code] = []; membersByDir[code].push(m); }); });
+  const byRank = useMemo(() => {
+    const map: Record<string, Member[]> = {};
+    members.forEach((m) => { if (!map[m.rank]) map[m.rank] = []; map[m.rank].push(m); });
+    return map;
+  }, [members]);
+
+  const membersByDir = useMemo(() => {
+    const map: Record<string, Member[]> = {};
+    members.forEach((m) => { m.execDirections.forEach((code) => { if (!map[code]) map[code] = []; map[code].push(m); }); });
+    return map;
+  }, [members]);
+
+  if (error) return <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.5)' }}>数据加载失败，请刷新重试</div>;
+  if (loading) return <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.5)' }}>加载中...</div>;
 
   const dirName = (code: string) => directions.find((d) => d.code === code)?.name || code;
 
@@ -107,8 +141,18 @@ export default function OrganizationPage() {
                 key={dir.id}
                 className="rounded-lg border border-gray-100 bg-gray-50 p-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
               >
-                <h4 className="text-sm font-semibold text-gray-700 mb-1">{dir.name}</h4>
-                {dir.description && <Text type="secondary" style={{ fontSize: 12 }}>{dir.description}</Text>}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div style={{ flex: 1 }}>
+                    <h4 className="text-sm font-semibold text-gray-700 mb-1">{dir.name}</h4>
+                    {dir.description && <Text type="secondary" style={{ fontSize: 12 }}>{dir.description}</Text>}
+                  </div>
+                  {isManagement() && (
+                    <Space size={4} style={{ flexShrink: 0, marginLeft: 8 }}>
+                      <Button size="small" icon={<EditOutlined />} onClick={() => { setEditingDir(dir); editForm.setFieldsValue({ name: dir.name, description: dir.description || '' }); }} />
+                      <Button size="small" danger icon={<DeleteOutlined />} onClick={() => handleDeleteDir(dir)} />
+                    </Space>
+                  )}
+                </div>
                 {dirMembers.length === 0 ? <div style={{ marginTop: 8 }}><Text type="secondary">暂未分配</Text></div> : dirMembers.map((m) => (
                   <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
                     <Space size={4}>
@@ -168,6 +212,15 @@ export default function OrganizationPage() {
           <Form.Item name="description" label="说明"><Input.TextArea rows={2} /></Form.Item>
         </Form>
       </Modal>
+
+      <Modal title="编辑执行组方向" open={!!editingDir} onOk={() => editForm.submit()} onCancel={() => setEditingDir(null)}>
+        <Form form={editForm} layout="vertical" onFinish={handleEditDir}>
+          <Form.Item name="name" label="方向名称" rules={[{ required: true, message: '请输入方向名称' }]}>
+            <Input placeholder="如: 后勤管理" />
+          </Form.Item>
+          <Form.Item name="description" label="说明"><Input.TextArea rows={2} /></Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 }
@@ -176,7 +229,7 @@ function PyramidRow({ label, count, pct, color }: { label: string; count: number
   return (
     <div
       className="hover:scale-105 transition-transform duration-200"
-      style={{ width: `${pct}%`, minWidth: 160, height: 34, background: color, borderRadius: 1034, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 600, fontSize: 13, opacity: count > 0 ? 1 : 0.35 }}
+      style={{ width: `${pct}%`, minWidth: 160, height: 34, background: color, borderRadius: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 600, fontSize: 13, opacity: count > 0 ? 1 : 0.35 }}
     >
       {label} · {count}人
     </div>

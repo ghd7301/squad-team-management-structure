@@ -12,9 +12,20 @@ const { Title, Text } = Typography;
 
 const RANK_ORDER = [MemberRank.ELITE, MemberRank.MEMBER, MemberRank.RESERVE, MemberRank.RECRUIT];
 
+interface DashboardStats {
+  total: number;
+  byRank: Record<string, number>;
+  newThisMonth: number;
+  activityRate: number;
+  eventsThisMonth: number;
+  mgmtCount: number;
+  execCount: number;
+  recentMatches: number;
+}
+
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [stats, setStats] = useState<{ total: number; byRank: Record<string, number>; newThisMonth: number; activityRate: number; eventsThisMonth: number; mgmtCount: number; execCount: number; recentMatches: number } | null>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -23,8 +34,8 @@ export default function DashboardPage() {
       .catch(() => setError(true));
   }, []);
 
-  if (error) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>数据加载失败，请刷新重试</div>;
-  if (!stats) return <div style={{ padding: 40, textAlign: 'center', color: '#999' }}>加载中...</div>;
+  if (error) return <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.5)' }}>数据加载失败，请刷新重试</div>;
+  if (!stats) return <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.5)' }}>加载中...</div>;
 
   const pyramidData = RANK_ORDER.map((rank) => ({
     rank,

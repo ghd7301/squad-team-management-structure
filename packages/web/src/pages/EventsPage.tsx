@@ -40,18 +40,8 @@ export default function EventsPage() {
   // 活动类型可选范围：管理层全开，执行组可创建开会/复盘/团建，普通队员仅团建
   const isExec = useAuthStore((s) => (s.user?.execDirections || []).length > 0);
   const eventTypeOptions = (() => {
-    if (canManage()) {
-      return Object.values(EventType).map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }));
-    }
-    if (isExec) {
-      // 执行组成员可创建开会、复盘、团建
-      return [
-        EventType.MEETING,
-        EventType.REVIEW,
-        EventType.TEAMBUILD,
-      ].map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }));
-    }
-    // 普通队员只能创建团建
+    if (canManage()) return Object.values(EventType).map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }));
+    if (isExec) return [EventType.MEETING, EventType.REVIEW, EventType.TEAMBUILD].map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }));
     return [{ value: EventType.TEAMBUILD, label: EVENT_TYPE_LABELS[EventType.TEAMBUILD] }];
   })();
 
@@ -189,7 +179,13 @@ export default function EventsPage() {
                         Modal.confirm({
                           title: '确认删除', content: `确定要删除活动「${r.title}」吗？删除后不可恢复。`,
                           okText: '删除', okButtonProps: { danger: true },
-                          onOk: async () => { try { await client.delete(`/events/${r.id}`); fetchEvents(); } catch { message.error('删除失败'); } },
+                          onOk: async () => {
+                            try {
+                              const res = await client.delete(`/events/${r.id}`);
+                              if (res.data.success) { message.success('已删除'); fetchEvents(); }
+                              else message.error(res.data.error);
+                            } catch { message.error('删除失败'); }
+                          },
                         });
                       }}>删除</Button>}
                     </>

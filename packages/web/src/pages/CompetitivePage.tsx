@@ -60,11 +60,7 @@ export default function CompetitivePage() {
         values.matchTime = (values.matchTime as dayjs.Dayjs).format('YYYY-MM-DD HH:mm');
       }
       const res = await client.post('/matches', values);
-      if (res.data.success !== false) {
-        message.success('已创建'); setCreateOpen(false); form.resetFields(); fetchMatches();
-      } else {
-        message.error(res.data.error || '创建失败');
-      }
+      if (res.data.success) { message.success('已创建'); setCreateOpen(false); createForm.resetFields(); fetchMatches(); }
     } catch { message.error('创建失败'); }
   };
 
@@ -72,11 +68,7 @@ export default function CompetitivePage() {
     if (!editOpen) return;
     try {
       const res = await client.put(`/matches/${editOpen.id}`, values);
-      if (res.data.success !== false) {
-        message.success('已更新'); setEditOpen(null); fetchMatches();
-      } else {
-        message.error(res.data.error || '更新失败');
-      }
+      if (res.data.success) { message.success('已更新'); setEditOpen(null); fetchMatches(); }
     } catch { message.error('更新失败'); }
   };
 
@@ -127,12 +119,18 @@ export default function CompetitivePage() {
             { title: '操作', key: 'action', width: 180, render: (_: unknown, r: Match) => (
               <Space size={4}>
                 <Button size="small" onClick={() => { setDetailOpen(r); fetchMembers(); }}>详情</Button>
-                {canManageComp() && <Button size="small" onClick={() => { fetchMembers(); setEditOpen(r); setTimeout(() => editForm.setFieldsValue(r), 100); }}>录入结果</Button>}
+                {canManageComp() && <Button size="small" onClick={() => { fetchMembers(); setEditOpen(r); editForm.setFieldsValue(r); }}>录入结果</Button>}
                 {canManageComp() && <Button size="small" danger icon={<DeleteOutlined />} onClick={() => {
                   Modal.confirm({
                     title: '确认删除', content: `确定要删除这场比赛吗？参赛名单和积分记录将一并删除。`,
                     okText: '删除', okButtonProps: { danger: true },
-                    onOk: async () => { try { await client.delete(`/matches/${r.id}`); fetchMatches(); } catch { message.error('删除失败'); } },
+                    onOk: async () => {
+                      try {
+                        const res = await client.delete(`/matches/${r.id}`);
+                        if (res.data.success) { message.success('已删除'); fetchMatches(); }
+                        else message.error(res.data.error);
+                      } catch { message.error('删除失败'); }
+                    },
                   });
                 }} />}
               </Space>

@@ -50,6 +50,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: () => {
     localStorage.removeItem('st_token');
     localStorage.removeItem('st_user');
+    // 清理旧版和新版 st_dismissed（按 memberId 的）
+    localStorage.removeItem('st_dismissed');
+    const memberId = get().user?.memberId;
+    if (memberId) localStorage.removeItem(`st_dismissed_${memberId}`);
     set({ token: null, user: null });
   },
   isLoggedIn: () => !!get().token,

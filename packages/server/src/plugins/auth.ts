@@ -25,7 +25,7 @@ declare module 'fastify' {
 export const authPlugin = fp(async (app: FastifyInstance) => {
   app.decorateRequest('user', undefined);
 
-  app.addHook('onRequest', async (request: FastifyRequest) => {
+  app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     const authHeader = request.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) return;
 
@@ -36,12 +36,14 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
       if (payload.memberId && payload.tokenVersion != null) {
         const member = await prisma.member.findUnique({ where: { id: payload.memberId }, select: { tokenVersion: true } });
         if (!member || member.tokenVersion !== payload.tokenVersion) {
-          return;
+          return reply.status(401).send({ success: false, error: 'token 已失效，请重新登录' });
         }
       }
       request.user = payload;
-    } catch {
-      // token 无效，不阻断请求
+    } catch (err: unknown) {
+      // token 无效/过期 → 返回 401，不再静默吞掉
+      const msg = err instanceof jwt.TokenExpiredError ? 'token 已过期，请重新登录' : 'token 无效，请重新登录';
+      return reply.status(401).send({ success: false, error: msg });
     }
   });
 });

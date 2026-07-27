@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, Table, Tag, Typography, Select, Space, Button, message, Modal, Input, Form, InputNumber, DatePicker } from 'antd';
+import { Card, Table, Tag, Typography, Select, Space, Button, message, Modal, Input, Form, DatePicker } from 'antd';
 import { PlusOutlined, DeleteOutlined, DownloadOutlined, FilePdfOutlined, UploadOutlined } from '@ant-design/icons';
 import { Specialization, SPECIALIZATION_LABELS, MemberRank, RANK_LABELS } from '@st-squad/shared';
 import { useAuthStore } from '../stores/auth';
@@ -46,19 +46,23 @@ export default function TrainingPage() {
   };
 
   const handleRegister = async (subjectId: string) => {
+    setRegisteringId(subjectId);
     try {
       const res = await client.post(`/training/subjects/${subjectId}/register`);
       if (res.data.success) { message.success('报名成功'); fetchSubjects(); }
       else message.error(res.data.error);
     } catch { message.error('报名失败'); }
+    finally { setRegisteringId(null); }
   };
 
   const handleCancel = async (subjectId: string) => {
+    setRegisteringId(subjectId);
     try {
       const res = await client.post(`/training/subjects/${subjectId}/cancel`);
       if (res.data.success) { message.success('已取消报名'); fetchSubjects(); }
       else message.error(res.data.error);
     } catch { message.error('操作失败'); }
+    finally { setRegisteringId(null); }
   };
 
   const fetchSubjects = () => {
@@ -84,7 +88,11 @@ export default function TrainingPage() {
       title: '确认删除', content: `确定要删除科目「${name}」吗？该科目下所有考核成绩将一并删除，不可恢复。`,
       okText: '删除', okButtonProps: { danger: true },
       onOk: async () => {
-        try { await client.delete(`/training/subjects/${id}`); message.success('已删除'); fetchSubjects(); }
+        try {
+          const res = await client.delete(`/training/subjects/${id}`);
+          if (res.data.success) { message.success('已删除'); fetchSubjects(); }
+          else message.error(res.data.error);
+        }
         catch { message.error('删除失败'); }
       },
     });
@@ -132,8 +140,8 @@ export default function TrainingPage() {
               const reg = r.registrations?.find((reg) => reg.memberId === myMemberId);
               const busy = registeringId === r.id;
               if (reg?.status === 'cancelled') return <Tag color="default" title="已取消报名，不可重新报名">已取消</Tag>;
-              if (reg) return <Space size={4}><Tag color="blue">已报名</Tag><Button size="small" loading={busy} onClick={() => { setRegisteringId(r.id); handleCancel(r.id).finally(() => setRegisteringId(null)); }}>取消</Button></Space>;
-              return <Button size="small" type="primary" loading={busy} onClick={() => { setRegisteringId(r.id); handleRegister(r.id).finally(() => setRegisteringId(null)); }}>报名</Button>;
+              if (reg) return <Space size={4}><Tag color="blue">已报名</Tag><Button size="small" loading={busy} onClick={() => handleCancel(r.id)}>取消</Button></Space>;
+              return <Button size="small" type="primary" loading={busy} onClick={() => handleRegister(r.id)}>报名</Button>;
             }},
             { title: '说明', dataIndex: 'description', ellipsis: true },
             ...(isManagementOrExec() ? [{ title: '操作', key: 'action', width: 120, render: (_: unknown, r: Subject) => (

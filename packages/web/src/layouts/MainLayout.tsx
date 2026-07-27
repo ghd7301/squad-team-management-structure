@@ -54,11 +54,13 @@ export default function MainLayout() {
   const [pendingComplaints, setPendingComplaints] = useState(0);
   const [newEvents, setNewEvents] = useState(0);
   const [newTraining, setNewTraining] = useState(0);
+  const dismissedKey = `st_dismissed_${user?.memberId || 'anon'}`;
   const [dismissed, setDismissed] = useState<Record<string, number>>(
-    () => { try { return JSON.parse(localStorage.getItem('st_dismissed') || '{}'); } catch { return {}; } }
+    () => { try { return JSON.parse(localStorage.getItem(dismissedKey) || '{}'); } catch { return {}; } }
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dataReady = useRef(false); // API 首次返回后才允许消除红点
+  const dataReady = useRef(false);
+  const [bellOpen, setBellOpen] = useState(false);
 
   // 跨会话修正：API 计数低于已消除值时重置，防止换浏览器/清 localStorage 后红点消失
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function MainLayout() {
     if ((upd.announce || 0) > unreadCount) upd.announce = unreadCount;
     if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
       setDismissed(upd);
-      localStorage.setItem('st_dismissed', JSON.stringify(upd));
+      localStorage.setItem(dismissedKey, JSON.stringify(upd));
     }
   }, [pendingRecruit, pendingComplaints, newEvents, newTraining, unreadCount]);
 
@@ -135,7 +137,7 @@ export default function MainLayout() {
     }
     if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
       setDismissed(upd);
-      localStorage.setItem('st_dismissed', JSON.stringify(upd));
+      localStorage.setItem(dismissedKey, JSON.stringify(upd));
     }
   }, [location.pathname]);
 
@@ -192,6 +194,7 @@ export default function MainLayout() {
         message.success('头像已更新');
       } else message.error(res.data.error || '上传失败');
     } catch { message.error('上传失败'); }
+    finally { e.target.value = ''; }
   };
 
   const userMenu = {
@@ -286,18 +289,20 @@ export default function MainLayout() {
             {canManage() && <Tag color="gold" icon={<CrownOutlined />}>管理组</Tag>}
             <Popover
               trigger="click"
+              open={bellOpen}
+              onOpenChange={setBellOpen}
               placement="bottomRight"
               content={
-                <div style={{ minWidth: 180 }}>
+                <div style={{ minWidth: 180, color: 'rgba(255,255,255,0.85)' }}>
                   {totalPending === 0 ? (
-                    <div style={{ color: '#999', padding: '6px 0' }}>当前无未读信息</div>
+                    <div style={{ color: 'rgba(255,255,255,0.5)', padding: '6px 0' }}>当前无未读信息</div>
                   ) : (
                     <>
-                      {showRecruit > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => navigate('/recruitment')}>📋 {showRecruit} 条待审核申请</div>}
-                      {showComplaints > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => navigate('/hr')}>⚠ {showComplaints} 条待处理投诉</div>}
-                      {showEvents > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => navigate('/events')}>📅 {showEvents} 个活动可报名</div>}
-                      {showTraining > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => navigate('/training')}>📚 {showTraining} 个训练可报名</div>}
-                      {showNotif > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => navigate('/announcements')}>🔔 {showNotif} 条新公告</div>}
+                      {showRecruit > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => { setBellOpen(false); navigate('/recruitment'); }}>📋 {showRecruit} 条待审核申请</div>}
+                      {showComplaints > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => { setBellOpen(false); navigate('/hr'); }}>⚠ {showComplaints} 条待处理投诉</div>}
+                      {showEvents > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => { setBellOpen(false); navigate('/events'); }}>📅 {showEvents} 个活动可报名</div>}
+                      {showTraining > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => { setBellOpen(false); navigate('/training'); }}>📚 {showTraining} 个训练可报名</div>}
+                      {showNotif > 0 && <div style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => { setBellOpen(false); navigate('/announcements'); }}>🔔 {showNotif} 条新公告</div>}
                     </>
                   )}
                 </div>

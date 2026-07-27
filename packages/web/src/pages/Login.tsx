@@ -1,46 +1,45 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { message, Modal, Button as AntButton } from 'antd';
+import { message, Modal } from 'antd';
 import { Eye, EyeOff, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../stores/auth';
-import client from '../api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import StarryBackground from '../components/StarryBackground';
 
-/* ── 登录页主组件 ── */
 export default function LoginPage() {
-  /* ── 功能状态 ── */
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
 
-  /* ── 表单状态 ── */
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  /* ── 登录提交 ── */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username || !password) return;
     setLoading(true);
     try {
-      const { data: res } = await client.post('/auth/login', { username, password });
-      if (res.success) {
-        const { token, user } = res.data;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const { token, user } = data.data;
         setAuth(token, user);
         message.success(`欢迎回来，${user.qqNickname}`);
         navigate('/', { replace: true });
       } else {
-        message.error(res.error || '登录失败');
+        message.error(data.error || '登录失败');
+        if (data.showForgot) message.info('忘记密码？请点击下方按钮', 5);
       }
-    } catch (err: unknown) {
-      const data = (err as { response?: { data?: { error?: string; showForgot?: boolean } } })?.response?.data;
-      const msg = data?.error || '登录失败，请检查用户名和密码';
-      message.error(data?.showForgot ? `${msg}（忘记密码？请点击下方按钮）` : msg);
+    } catch {
+      message.error('登录失败，请检查用户名和密码');
     } finally {
       setLoading(false);
     }
@@ -74,7 +73,7 @@ export default function LoginPage() {
               type="text"
               placeholder="请输入用户名"
               value={username}
-              autoComplete="off"
+              autoComplete="username"
               onChange={(e) => setUsername(e.target.value)}
               required
               className="h-12 bg-background border-border/60 focus:border-primary"
@@ -89,6 +88,7 @@ export default function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 value={password}
+                autoComplete="current-password"
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 className="h-12 pr-10 bg-background border-border/60 focus:border-primary"
@@ -125,12 +125,12 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ── 忘记密码弹窗 ── */}
+      {/* 忘记密码弹窗 */}
       <Modal
         title="忘记密码"
         open={forgotOpen}
         onCancel={() => setForgotOpen(false)}
-        footer={[<AntButton key="ok" type="primary" onClick={() => setForgotOpen(false)}>知道了</AntButton>]}
+        footer={[<Button key="ok" onClick={() => setForgotOpen(false)}>知道了</Button>]}
       >
         <div style={{ fontSize: 20, lineHeight: 2, fontWeight: 700, textAlign: 'center', padding: '12px 0' }}>
           <p>密码都能忘？</p>

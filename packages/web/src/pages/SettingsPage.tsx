@@ -43,9 +43,9 @@ export default function SettingsPage() {
         logout();
         navigate('/login', { replace: true });
       }
-      else message.error(res.data.error);
+      else message.error(res.data.error || '修改失败');
     } catch { message.error('操作失败'); }
-    setSaving(false);
+    finally { setSaving(false); }
   };
 
   return (
@@ -99,7 +99,7 @@ export default function SettingsPage() {
           key: 'audit', label: <span><AuditOutlined /> 操作日志</span>,
           children: (
             <Card className="hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-              <Table dataSource={logs} rowKey="id" size="small"
+              <Table dataSource={logs} rowKey="id" size="small" loading={logLoading}
                 pagination={{ current: logPage, pageSize: logPageSize, total: logTotal, showSizeChanger: true, pageSizeOptions: ['10','20','50','100'], onChange: (p, ps) => fetchLogs(p, ps), showTotal: (t) => `共 ${t} 条` }}
                 columns={[
                   { title: '时间', dataIndex: 'createdAt', width: 160, render: (v: string) => new Date(v).toLocaleString() },

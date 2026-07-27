@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Table, Card, Input, Select, Typography, Space, Button, Modal, Form, message } from 'antd';
 import { SearchOutlined, PlusOutlined, DownloadOutlined } from '@ant-design/icons';
@@ -32,14 +32,10 @@ export default function MembersPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [addForm] = Form.useForm();
   const [adding, setAdding] = useState(false);
-
-  const pageRef = useRef(page);
-  pageRef.current = page;
-
   const fetchMembers = useCallback(() => {
     setLoading(true);
     const params: Record<string, unknown> = {
-      page: pageRef.current, pageSize,
+      page: page, pageSize,
       status: filterStatus === 'all' ? undefined : filterStatus,
       rank: filterRank === 'all' ? undefined : filterRank,
       specialization: filterSpec === 'all' ? undefined : filterSpec,
@@ -51,18 +47,18 @@ export default function MembersPage() {
         setTotal(res.data.total || 0);
       })
       .finally(() => setLoading(false));
-  }, [pageSize, search, filterStatus, filterRank, filterSpec]);
+  }, [page, pageSize, search, filterStatus, filterRank, filterSpec]);
 
   // 筛选/搜索变化 → 回到第1页（page变化后自动触发fetch）
   useEffect(() => { setPage(1); }, [search, filterStatus, filterRank, filterSpec]);
   // 页码或筛选条件变化时拉取数据
-  useEffect(() => { fetchMembers(); }, [fetchMembers, page]);
+  useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
   const handleAdd = async (values: Record<string, unknown>) => {
     setAdding(true);
     try {
       const res = await client.post('/members', values);
-      if (res.data.success) { message.success('添加成功'); setAddOpen(false); addForm.resetFields(); fetchMembers(); }
+      if (res.data.success) { message.success('添加成功'); setAddOpen(false); addForm.resetFields(); setPage(1); }
       else message.error(res.data.error);
     } catch { message.error('添加失败'); }
     setAdding(false);
@@ -97,13 +93,14 @@ export default function MembersPage() {
     if (!promoteTarget) return;
     try {
       const res = await client.post(`/members/${promoteTarget}/promote`, { reason: promoteReason });
-      if (res.data.success) { message.success(`晋升成功: ${res.data.data.fromRank} → ${res.data.data.toRank}`); fetchMembers(); }
+      if (res.data.success) { message.success(`晋升成功: ${res.data.data.fromRank} → ${res.data.data.toRank}`); setPage(1); }
       else message.error(res.data.error);
     } catch { message.error('操作失败'); }
     setPromoteTarget(null); setPromoteReason('');
   };
 
-  const columns = [
+  const isMgmt = isManagement();
+  const columns = useMemo(() => [
     { title: '队标', key: 'tag', width: 140,
       render: (_: unknown, r: Member) => {
         const parts = (r.gameId || '').split(' ');
@@ -123,11 +120,11 @@ export default function MembersPage() {
     { title: '专精', key: 'spec', width: 150,
       render: (_: unknown, r: Member) => <Space size={4}>{r.specializations.map((s) => <StatusBadge key={s} status={SPEC_STATUS[s]}>{SPECIALIZATION_LABELS[s as Specialization]}</StatusBadge>)}{r.specializations.length === 0 && <span style={{ color: '#ccc' }}>未选</span>}</Space> },
     { title: '入队', dataIndex: 'joinDate', width: 100 },
-    ...(isManagement() ? [{ title: '操作', key: 'action', width: 80, render: (_: unknown, r: Member) => (
+    ...(isMgmt ? [{ title: '操作', key: 'action', width: 80, render: (_: unknown, r: Member) => (
       <Button size="small" type="link" onClick={(e) => { e.stopPropagation(); setPromoteTarget(r.id); }}
         disabled={!RANK_ORDER.includes(r.rank as MemberRank) || (r.rank as MemberRank) === MemberRank.ELITE || r.status === 'retired'}>晋升</Button>
     )}] : []),
-  ];
+  ], [navigate, isMgmt]);
 
   return (
     <div>

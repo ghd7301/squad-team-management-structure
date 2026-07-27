@@ -32,7 +32,7 @@ export default function AnnouncementsPage() {
       // 未选择接收等级 → 全员（传空数组）
       if (!values.ranks) values.ranks = [];
       const res = await client.post('/announcements', values);
-      if (res.data.success !== false) {
+      if (res.data.success) {
         message.success('公告已发布');
         setOpen(false);
         form.resetFields();
@@ -53,7 +53,7 @@ export default function AnnouncementsPage() {
       okText: '删除', okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          const res = await client.delete('/announcements/' + id);
+          const res = await client.delete(`/announcements/${id}`);
           if (res.data.success) { message.success('已删除'); fetchList(); }
           else message.error(res.data.error);
         } catch { message.error('删除失败'); }

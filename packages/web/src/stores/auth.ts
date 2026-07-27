@@ -22,38 +22,40 @@ interface AuthState {
   canManageCompetitive: () => boolean;
 }
 
+const STORE = sessionStorage;
+
 const MANAGEMENT_ROLES = ['captain', 'vice_captain'];
 
 function loadUser(): UserInfo | null {
   try {
-    const raw = localStorage.getItem('st_user');
+    const raw = STORE.getItem('st_user');
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
 
 function saveUser(user: UserInfo | null) {
   if (user) {
-    localStorage.setItem('st_user', JSON.stringify(user));
+    STORE.setItem('st_user', JSON.stringify(user));
   } else {
-    localStorage.removeItem('st_user');
+    STORE.removeItem('st_user');
   }
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
-  token: localStorage.getItem('st_token'),
+  token: STORE.getItem('st_token'),
   user: loadUser(),
   setAuth: (token, user) => {
-    localStorage.setItem('st_token', token);
+    STORE.setItem('st_token', token);
     saveUser(user);
     set({ token, user });
   },
   logout: () => {
-    localStorage.removeItem('st_token');
-    localStorage.removeItem('st_user');
-    // 清理旧版和新版 st_dismissed（按 memberId 的）
-    localStorage.removeItem('st_dismissed');
+    STORE.removeItem('st_token');
+    STORE.removeItem('st_user');
+    // 清理 dismissed
+    STORE.removeItem('st_dismissed');
     const memberId = get().user?.memberId;
-    if (memberId) localStorage.removeItem(`st_dismissed_${memberId}`);
+    if (memberId) STORE.removeItem(`st_dismissed_${memberId}`);
     set({ token: null, user: null });
   },
   isLoggedIn: () => !!get().token,

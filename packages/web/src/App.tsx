@@ -27,15 +27,15 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function ValidateToken({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   useEffect(() => {
-    const t = localStorage.getItem('st_token');
+    const t = sessionStorage.getItem('st_token');
     if (!t) return;
     const controller = new AbortController();
     fetch('/api/overview-counts', { headers: { Authorization: `Bearer ${t}` }, signal: controller.signal })
       .then((r) => { if (r.status === 401) throw new Error('expired'); })
       .catch((e) => {
         if (e.message === 'expired') {
-          localStorage.removeItem('st_token');
-          localStorage.removeItem('st_user');
+          sessionStorage.removeItem('st_token');
+          sessionStorage.removeItem('st_user');
           navigate('/login', { replace: true });
         }
       });

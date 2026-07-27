@@ -8,7 +8,7 @@ const client = axios.create({
 
 // 请求拦截：自动附加 token
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('st_token');
+  const token = sessionStorage.getItem('st_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -22,8 +22,8 @@ client.interceptors.response.use(
     if (err.response?.status === 401) {
       // 已在登录页时不刷新（登录失败也会返回 401）
       if (window.location.pathname !== '/login') {
-        localStorage.removeItem('st_token');
-        localStorage.removeItem('st_user');
+        sessionStorage.removeItem('st_token');
+        sessionStorage.removeItem('st_user');
         window.location.href = '/login';
       }
     }

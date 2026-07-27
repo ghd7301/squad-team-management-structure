@@ -56,13 +56,13 @@ export default function MainLayout() {
   const [newTraining, setNewTraining] = useState(0);
   const dismissedKey = `st_dismissed_${user?.memberId || 'anon'}`;
   const [dismissed, setDismissed] = useState<Record<string, number>>(
-    () => { try { return JSON.parse(localStorage.getItem(dismissedKey) || '{}'); } catch { return {}; } }
+    () => { try { return JSON.parse(sessionStorage.getItem(dismissedKey) || '{}'); } catch { return {}; } }
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dataReady = useRef(false);
   const [bellOpen, setBellOpen] = useState(false);
 
-  // 跨会话修正：API 计数低于已消除值时重置，防止换浏览器/清 localStorage 后红点消失
+  // 跨会话修正：API 计数低于已消除值时重置，防止换浏览器/清 sessionStorage 后红点消失
   useEffect(() => {
     if (!dataReady.current) return;
     const upd = { ...dismissed };
@@ -73,7 +73,7 @@ export default function MainLayout() {
     if ((upd.announce || 0) > unreadCount) upd.announce = unreadCount;
     if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
       setDismissed(upd);
-      localStorage.setItem(dismissedKey, JSON.stringify(upd));
+      sessionStorage.setItem(dismissedKey, JSON.stringify(upd));
     }
   }, [pendingRecruit, pendingComplaints, newEvents, newTraining, unreadCount]);
 
@@ -137,7 +137,7 @@ export default function MainLayout() {
     }
     if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
       setDismissed(upd);
-      localStorage.setItem(dismissedKey, JSON.stringify(upd));
+      sessionStorage.setItem(dismissedKey, JSON.stringify(upd));
     }
   }, [location.pathname]);
 
@@ -189,7 +189,7 @@ export default function MainLayout() {
         if (authStore.user) {
           const updatedUser = { ...authStore.user, qqAvatar: res.data.data.avatarUrl as string };
           useAuthStore.setState({ user: updatedUser });
-          localStorage.setItem('st_user', JSON.stringify(updatedUser));
+          sessionStorage.setItem('st_user', JSON.stringify(updatedUser));
         }
         message.success('头像已更新');
       } else message.error(res.data.error || '上传失败');

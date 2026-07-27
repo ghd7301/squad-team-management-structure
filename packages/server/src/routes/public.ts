@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma.js';
 import { env } from '../config.js';
-import { RANK_LABELS, SPECIALIZATION_LABELS } from '@st-squad/shared';
+
+const RANK_LABELS: Record<string, string> = { recruit: '新兵营', reserve: '预备役', member: '正式队员', elite: '精英' };
+const SPEC_LABELS: Record<string, string> = { C: '载具', I: '步兵', H: '飞行员', V: '特装' };
 
 function safeJsonParse(s: string | null): string[] {
   try {
@@ -88,9 +90,9 @@ export async function publicRoutes(app: FastifyInstance) {
         nickname: m.qqNickname,
         joinDate: m.joinDate,
         rank: m.rank,
-        rankLabel: RANK_LABELS[m.rank as keyof typeof RANK_LABELS] || m.rank,
+        rankLabel: RANK_LABELS[m.rank] || m.rank,
         specializations: safeJsonParse(m.specializations),
-        specializationLabels: safeJsonParse(m.specializations).map((s: string) => SPECIALIZATION_LABELS[s as keyof typeof SPECIALIZATION_LABELS] || s),
+        specializationLabels: safeJsonParse(m.specializations).map((s: string) => SPEC_LABELS[s] || s),
         execDirections: safeJsonParse(m.execDirections),
         execDirectionLabels: safeJsonParse(m.execDirections).map((d: string) => dirMap[d] || d),
         roles: m.roleAssignments.map((ra) => ({ code: ra.role.code, name: ra.role.name })),

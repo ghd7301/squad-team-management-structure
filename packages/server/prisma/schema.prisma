@@ -53,6 +53,11 @@ model Member {
   loginAttempts    Int      @default(0)
   lockedUntil      DateTime?
 
+  // 小红点已读时间戳（null = 从未查看）
+  lastReadNotif        DateTime?
+  lastReadRecruitment  DateTime?
+  lastReadComplaints   DateTime?
+
   // 时间戳
   joinDate  String
   createdAt DateTime @default(now())

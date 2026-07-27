@@ -54,35 +54,16 @@ export default function MainLayout() {
   const [pendingComplaints, setPendingComplaints] = useState(0);
   const [newEvents, setNewEvents] = useState(0);
   const [newTraining, setNewTraining] = useState(0);
-  const dismissedKey = `st_dismissed_${user?.memberId || 'anon'}`;
-  const [dismissed, setDismissed] = useState<Record<string, number>>(
-    () => { try { return JSON.parse(sessionStorage.getItem(dismissedKey) || '{}'); } catch { return {}; } }
-  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dataReady = useRef(false);
   const [bellOpen, setBellOpen] = useState(false);
 
-  // 跨会话修正：API 计数低于已消除值时重置，防止换浏览器/清 sessionStorage 后红点消失
-  useEffect(() => {
-    if (!dataReady.current) return;
-    const upd = { ...dismissed };
-    if ((upd.recruit || 0) > pendingRecruit) upd.recruit = pendingRecruit;
-    if ((upd.complaints || 0) > pendingComplaints) upd.complaints = pendingComplaints;
-    if ((upd.events || 0) > newEvents) upd.events = newEvents;
-    if ((upd.training || 0) > newTraining) upd.training = newTraining;
-    if ((upd.announce || 0) > unreadCount) upd.announce = unreadCount;
-    if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
-      setDismissed(upd);
-      sessionStorage.setItem(dismissedKey, JSON.stringify(upd));
-    }
-  }, [pendingRecruit, pendingComplaints, newEvents, newTraining, unreadCount]);
-
-  // 实际显示 = API计数 - 已消除计数（已消除钳制到 ≤ apiCount，防止跨会话吞红点）
-  const showRecruit = Math.max(0, pendingRecruit - Math.min((dismissed.recruit || 0), pendingRecruit));
-  const showComplaints = Math.max(0, pendingComplaints - Math.min((dismissed.complaints || 0), pendingComplaints));
-  const showEvents = Math.max(0, newEvents - Math.min((dismissed.events || 0), newEvents));
-  const showTraining = Math.max(0, newTraining - Math.min((dismissed.training || 0), newTraining));
-  const showNotif = Math.max(0, unreadCount - Math.min((dismissed.announce || 0), unreadCount));
+  // 实际显示 = API 返回值（后端已基于 lastReadXxx 时间戳过滤）
+  const showRecruit = pendingRecruit;
+  const showComplaints = pendingComplaints;
+  const showEvents = newEvents;
+  const showTraining = newTraining;
+  const showNotif = unreadCount;
   const totalPending = showRecruit + showComplaints + showEvents + showTraining + showNotif;
 
   // 智能轮询：页面可见时 5s，切后台 30s，token 过期 401 拦截器自动处理
@@ -123,22 +104,12 @@ export default function MainLayout() {
     };
   }, []);
 
-  // 路由切换：消除对应红点（API 数据就绪后才执行，防止刷新时误清零）
+  // 路由切换：通知后端标记已读
   useEffect(() => {
     if (!dataReady.current) return;
-    const upd = { ...dismissed };
-    if (location.pathname.startsWith('/recruitment')) upd.recruit = pendingRecruit;
-    if (location.pathname.startsWith('/hr')) upd.complaints = pendingComplaints;
-    if (location.pathname.startsWith('/events')) upd.events = newEvents;
-    if (location.pathname.startsWith('/training')) upd.training = newTraining;
-    if (location.pathname.startsWith('/announcements')) {
-      upd.announce = unreadCount;
-      client.post('/notifications/read-all').catch(() => {});
-    }
-    if (JSON.stringify(upd) !== JSON.stringify(dismissed)) {
-      setDismissed(upd);
-      sessionStorage.setItem(dismissedKey, JSON.stringify(upd));
-    }
+    if (location.pathname.startsWith('/recruitment')) client.put('/recruitment/mark-read').catch(() => {});
+    if (location.pathname.startsWith('/hr')) client.put('/hr/complaints/mark-read').catch(() => {});
+    if (location.pathname.startsWith('/announcements')) client.post('/notifications/read-all').catch(() => {});
   }, [location.pathname]);
 
   const menuItems = useMemo(() => {

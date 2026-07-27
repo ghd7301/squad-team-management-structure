@@ -82,4 +82,14 @@ export async function recruitmentRoutes(app: FastifyInstance) {
     clearAllCountsCache();
     return { success: true, data: app };
   });
+
+  // PUT /recruitment/mark-read — 更新招新红点已读时间
+  app.put('/recruitment/mark-read', async (request: FastifyRequest) => {
+    const memberId = request.user?.memberId;
+    if (memberId) {
+      await prisma.member.update({ where: { id: memberId }, data: { lastReadRecruitment: new Date() } });
+      clearAllCountsCache();
+    }
+    return { success: true };
+  });
 }

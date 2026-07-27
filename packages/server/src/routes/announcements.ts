@@ -73,19 +73,25 @@ export async function announcementRoutes(app: FastifyInstance) {
     const roles = request.user?.roleCodes || [];
     const isMgmt = roles.some((r) => ['captain', 'vice_captain'].includes(r));
 
+    // 拉取已读时间戳
+    const member = await prisma.member.findUnique({ where: { id: memberId }, select: { lastReadNotif: true, lastReadRecruitment: true, lastReadComplaints: true } });
+    const lastNotif = member?.lastReadNotif?.toISOString();
+    const lastRecruit = member?.lastReadRecruitment?.toISOString();
+    const lastComplaint = member?.lastReadComplaints?.toISOString();
+
     const now = new Date().toISOString();
     const [unreadNotif, pendingRecruitment, pendingComplaints, newEvents, newTraining] = await Promise.all([
-      prisma.notification.count({ where: { memberId, isRead: false } }),
-      isMgmt ? prisma.recruitmentApplication.count({ where: { status: 'pending' } }) : Promise.resolve(0),
-      isMgmt ? prisma.complaint.count({ where: { status: 'pending' } }) : Promise.resolve(0),
+      prisma.notification.count({ where: { memberId, isRead: false, ...(lastNotif ? { createdAt: { gt: lastNotif } } : {}) } }),
+      isMgmt ? prisma.recruitmentApplication.count({ where: { status: 'pending', ...(lastRecruit ? { createdAt: { gt: lastRecruit } } : {}) } }) : Promise.resolve(0),
+      isMgmt ? prisma.complaint.count({ where: { status: 'pending', ...(lastComplaint ? { createdAt: { gt: lastComplaint } } : {}) } }) : Promise.resolve(0),
       prisma.event.count({
         where: { startTime: { gte: now }, registrations: { none: { memberId } } },
       }),
       prisma.trainingSubject.count({
         where: {
           OR: [
-            { scheduleTime: null },          // 无时间限制的常设科目
-            { scheduleTime: { gte: now } },  // 未过期的定时科目
+            { scheduleTime: null },
+            { scheduleTime: { gte: now } },
           ],
           registrations: { none: { memberId } },
         },
@@ -110,6 +116,7 @@ export async function announcementRoutes(app: FastifyInstance) {
     const memberId = request.user?.memberId;
     if (memberId) {
       await prisma.notification.updateMany({ where: { memberId, isRead: false }, data: { isRead: true } });
+      await prisma.member.update({ where: { id: memberId }, data: { lastReadNotif: new Date() } });
       clearCountsCache(memberId);
     }
     return { success: true };

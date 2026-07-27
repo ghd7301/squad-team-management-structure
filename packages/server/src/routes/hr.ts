@@ -123,4 +123,13 @@ export async function hrRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
+  // PUT /hr/complaints/mark-read — 更新投诉红点已读时间
+  app.put('/hr/complaints/mark-read', async (request: FastifyRequest) => {
+    const memberId = request.user?.memberId;
+    if (memberId) {
+      await prisma.member.update({ where: { id: memberId }, data: { lastReadComplaints: new Date() } });
+      clearAllCountsCache();
+    }
+    return { success: true };
+  });
 }

@@ -159,8 +159,10 @@ export async function authRoutes(app: FastifyInstance) {
     } satisfies ApiResponse<LoginResponse>;
   });
 
-  // POST /api/auth/register — 自助注册
-  app.post('/auth/register', async (request: FastifyRequest, reply: FastifyReply) => {
+  // POST /api/auth/register — 自助注册（严格限流：每分钟最多 5 次）
+  app.post('/auth/register', {
+    config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
     const { username, password, gameId, steamId, inviteCode, source } = request.body as {
       username: string; password: string; gameId: string; steamId: string; inviteCode: string; source?: string;
     };

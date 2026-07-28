@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { resolve } from 'path';
-import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { writeFileSync, mkdirSync, existsSync, unlinkSync } from 'fs';
 import { prisma } from '../lib/prisma.js';
 import {
   MemberRank,
@@ -687,7 +687,7 @@ export async function memberRoutes(app: FastifyInstance) {
     const data = await request.file();
     if (!data) return { success: false, error: '请选择图片' };
 
-    // 仅允许图片格式
+    // 仅允许图片格式（声明式校验）
     const allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowedMimes.includes(data.mimetype)) {
       return { success: false, error: '仅支持 JPG/PNG/GIF/WebP 格式' };
@@ -698,8 +698,38 @@ export async function memberRoutes(app: FastifyInstance) {
       return { success: false, error: '图片大小不能超过 2MB' };
     }
 
-    const ext = data.filename.split('.').pop() || 'jpg';
+    // 魔术字节校验，防止伪造 Content-Type 上传恶意文件
+    const magicBytes: Record<string, number[]> = {
+      'image/jpeg': [0xFF, 0xD8, 0xFF],
+      'image/png':  [0x89, 0x50, 0x4E, 0x47],
+      'image/gif':  [0x47, 0x49, 0x46, 0x38],
+      'image/webp': [0x52, 0x49, 0x46, 0x46], // RIFF header; WebP 还需检查偏移 8 的 'WEBP'
+    };
+    const sig = magicBytes[data.mimetype];
+    if (!sig || !sig.every((b, i) => buf[i] === b)) {
+      return { success: false, error: '文件内容与声明的格式不符' };
+    }
+    // WebP 额外校验偏移 8 处的 'WEBP' 标记
+    if (data.mimetype === 'image/webp') {
+      const webpMark = [0x57, 0x45, 0x42, 0x50]; // 'W','E','B','P'
+      if (buf.length < 12 || !webpMark.every((b, i) => buf[8 + i] === b)) {
+        return { success: false, error: '文件内容与声明的格式不符' };
+      }
+    }
+
+    // MIME → 安全扩展名映射（不信任客户端文件名）
+    const mimeToExt: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png':  'png',
+      'image/gif':  'gif',
+      'image/webp': 'webp',
+    };
+    const ext = mimeToExt[data.mimetype] || 'jpg';
     const filename = `${memberId}-${Date.now()}.${ext}`;
+
+    // 记录旧头像路径（用于后续清理）
+    const oldMember = await prisma.member.findUnique({ where: { id: memberId }, select: { qqAvatar: true } });
+    const oldAvatar = oldMember?.qqAvatar || '';
 
     const uploadsDir = resolve(process.cwd(), 'uploads', 'avatars');
     if (!existsSync(uploadsDir)) mkdirSync(uploadsDir, { recursive: true });
@@ -708,9 +738,13 @@ export async function memberRoutes(app: FastifyInstance) {
     const avatarUrl = `/uploads/avatars/${filename}`;
     await prisma.member.update({ where: { id: memberId }, data: { qqAvatar: avatarUrl } });
 
-    // 更新 token 中的 qqAvatar
-    const member = await prisma.member.findUnique({ where: { id: memberId } });
-    const qqAvatar = member?.qqAvatar || '';
+    // 清理旧头像文件
+    if (oldAvatar && oldAvatar !== avatarUrl) {
+      const oldPath = resolve(process.cwd(), oldAvatar.replace(/^\//, ''));
+      try { if (existsSync(oldPath)) unlinkSync(oldPath); } catch { /* 忽略清理失败 */ }
+    }
+
+    const qqAvatar = avatarUrl;
 
     return { success: true, data: { avatarUrl: qqAvatar } };
   });

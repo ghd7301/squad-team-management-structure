@@ -154,7 +154,7 @@ export default function MainLayout() {
     if (file.size > 2 * 1024 * 1024) { message.error('图片大小不能超过 2MB'); return; }
     try {
       const form = new FormData(); form.append('file', file);
-      const res = await client.post('/members/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const res = await client.post('/members/avatar', form);
       if (res.data.success) {
         const authStore = useAuthStore.getState();
         if (authStore.user) {

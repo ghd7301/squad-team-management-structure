@@ -53,6 +53,6 @@ echo   Terminal 1: pnpm dev:server
 echo   Terminal 2: pnpm dev:web
 echo.
 echo Open: http://localhost:5173
-echo First login: jet233 / admin123
+echo First login: 使用 setup-admin 脚本中设置的管理员账号
 echo.
 pause

@@ -393,6 +393,6 @@ pnpm dev:server    # → http://localhost:3000
 pnpm dev:web       # → http://localhost:5173
 
 # 登录
-# 账号：shadow / admin123（队长权限）
-# 账号：hawk   / admin123（正式队员权限）
+# 账号：shadow / 密码见 prisma/set-passwords.ts（队长权限，首次登录后请修改密码）
+# 账号：hawk   / 密码见 prisma/set-passwords.ts（正式队员权限，首次登录后请修改密码）
 ```

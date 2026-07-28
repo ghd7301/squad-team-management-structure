@@ -28,7 +28,7 @@ pnpm dev:server    # → http://localhost:3000
 pnpm dev:web       # → http://localhost:5173
 ```
 
-**当前管理员**：`jet233` / `admin123`  
+**当前管理员**：见 `packages/server/prisma/setup-admin.ts`（运行后请立即修改密码）  
 **邀请码**：`FB3BCBFD`（99次）  
 **队员注册**：http://localhost:5173/register（需 Steam64 + 邀请码）
 
@@ -125,7 +125,7 @@ packages/web/src/
 
 所有成员 Steam64 + 队标已录入。用户名和密码已清除，队员需自行注册绑定。
 
-管理员 Jet233 已预先绑定：`jet233` / `admin123`
+管理员 Jet233 已预先绑定（运行 setup-admin 脚本设置初始密码后请立即修改）
 
 ---
 
@@ -177,4 +177,4 @@ node pack-deploy.js              # 生成 st-squad-deploy.zip
 
 ---
 
-> **一句话给下一个 Agent**：`pnpm install && pnpm dev:web` 即可看到登录页。管理员 `jet233/admin123`。数据库在 `packages/server/prisma/dev.db`。`node pack-deploy.js` 生成部署包。
+> **一句话给下一个 Agent**：`pnpm install && pnpm dev:web` 即可看到登录页。管理员账号运行 `npx tsx prisma/setup-admin.ts` 初始化。数据库在 `packages/server/prisma/dev.db`。`node pack-deploy.js` 生成部署包。

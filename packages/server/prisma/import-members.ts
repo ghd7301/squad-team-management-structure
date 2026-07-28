@@ -4,6 +4,9 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+// ⚠️ 批量导入默认密码 — 导入后请通知成员修改
+const DEFAULT_PASSWORD = '123456';
+
 // 队标 → 等级映射
 function parseTag(tag: string): { rank: string; specs: string[] } {
   const clean = tag.trim();
@@ -106,7 +109,7 @@ async function main() {
 
     const gameId = makeGameId(rank, specs, name);
     const username = generateUsername(name, ++seq);
-    const passwordHash = bcrypt.hashSync('123456', 10);
+    const passwordHash = bcrypt.hashSync(DEFAULT_PASSWORD, 10);
 
     const member = await prisma.member.create({
       data: {
@@ -146,7 +149,7 @@ async function main() {
     const rank = 'recruit';
     const gameId = name;
     const username = generateUsername(name, ++seq);
-    const passwordHash = bcrypt.hashSync('123456', 10);
+    const passwordHash = bcrypt.hashSync(DEFAULT_PASSWORD, 10);
 
     const member = await prisma.member.create({
       data: {

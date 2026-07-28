@@ -5,3 +5,14 @@ dist/
 .env.*
 *.log
 .DS_Store
+# 部署相关敏感文件
+build-deploy/server/.env
+build-deploy/server/prisma/
+build-deploy/server/uploads/
+*.tar.gz
+# 运行时数据
+packages/server/uploads/
+packages/server/prisma/dev.db
+packages/server/prisma/data-export.json
+# AI 工具元数据
+.reasonix/

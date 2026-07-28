@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { resolve } from 'path';
 import { writeFileSync, mkdirSync, existsSync, unlinkSync } from 'fs';
 import { prisma } from '../lib/prisma.js';
+import { env } from '../config.js';
 import {
   MemberRank,
   RANK_LABELS,
@@ -776,7 +777,8 @@ export async function memberRoutes(app: FastifyInstance) {
     const member = await prisma.member.findUnique({ where: { id } });
     if (!member?.steamId) return { success: false, error: '该成员未绑定 Steam64' };
 
-    const STEAM_KEY = '53EF9D5D2E1F68F6AF38B8F93F201B0E';
+    const STEAM_KEY = env.STEAM_API_KEY;
+    if (!STEAM_KEY) return { success: false, error: 'Steam API 未配置' };
     const APPID = 393380; // Squad
 
     try {

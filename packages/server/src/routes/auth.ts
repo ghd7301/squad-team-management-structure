@@ -83,7 +83,7 @@ export async function authRoutes(app: FastifyInstance) {
         };
         return reply.status(401).send({ success: false, error: `用户名未注册，注册申请状态：${statusMap[application.status] || application.status}` });
       }
-      return reply.status(401).send({ success: false, error: '用户名未注册' });
+      return reply.status(401).send({ success: false, error: '用户名或密码错误' });
     }
     // 待审核状态 → 检查申请进度
     if (member.status === 'applying') {
@@ -120,8 +120,8 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(401).send({
         success: false,
         error: attempts >= MAX_ATTEMPTS
-          ? `密码错误次数过多，已锁定${LOCK_MINUTES}分钟`
-          : `密码错误（剩余${MAX_ATTEMPTS - attempts}次）`,
+          ? `用户名或密码错误次数过多，已锁定${LOCK_MINUTES}分钟`
+          : `用户名或密码错误（剩余${MAX_ATTEMPTS - attempts}次）`,
         attempts,
         showForgot,
       });

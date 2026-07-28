@@ -6,6 +6,7 @@ services:
     container_name: st-squad-db
     restart: unless-stopped
     environment:
+      # ⚠️ 生产环境请修改以下密码
       POSTGRES_USER: st_admin
       POSTGRES_PASSWORD: st_password
       POSTGRES_DB: st_squad

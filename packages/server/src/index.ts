@@ -54,7 +54,7 @@ app.addHook('onSend', async (_request, reply) => {
   reply.header('X-Frame-Options', 'DENY');
   reply.header('X-XSS-Protection', '1; mode=block');
   reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
-  reply.header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: http://localhost:*; connect-src 'self'");
+  reply.header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: http://localhost:*; connect-src 'self'");
 });
 
 // 认证插件（解析 token 到 request.user）
